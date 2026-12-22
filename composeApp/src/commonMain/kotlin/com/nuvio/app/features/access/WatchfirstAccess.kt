@@ -18,6 +18,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -317,7 +318,14 @@ object WatchfirstAccess {
     private suspend fun verifySilently() {
         val token = WatchfirstAccessStorage.loadToken() ?: return
         try {
-            apply(call(HttpMethod.Get, "/api/session", token = token))
+            val data = try {
+                call(HttpMethod.Get, "/api/session", token = token)
+            } catch (offline: WatchfirstAccessException) {
+                // The shared client does not repeat a request sent over a connection that had already closed.
+                delay(1_500)
+                call(HttpMethod.Get, "/api/session", token = token)
+            }
+            if (WatchfirstAccessStorage.loadToken() == token) apply(data)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: HttpFailure) {
