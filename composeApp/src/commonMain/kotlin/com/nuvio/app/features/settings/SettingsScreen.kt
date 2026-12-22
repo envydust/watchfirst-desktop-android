@@ -108,9 +108,7 @@ private fun SettingsPage.isEnabledByPolicy(): Boolean =
         SettingsPage.SupportersContributors -> AppFeaturePolicy.supportersContributorsPageEnabled
         SettingsPage.PlaybackP2p -> P2pSettingsRepository.isVisible
         SettingsPage.PlaybackBuffer -> !isIos
-        // Hidden for members, as on the WATCHFIRST PC app: addons come from the plan and the
-        // WATCHFIRST access replaces the Nuvio account.
-        SettingsPage.Account,
+        // Hidden for members, as on the WATCHFIRST PC app: addons come from the plan.
         SettingsPage.ContentDiscovery,
         SettingsPage.Addons,
         SettingsPage.Plugins,

@@ -24,7 +24,7 @@ internal fun LazyListScope.settingsRootContent(
 ) {
     fun shows(section: SettingsCategory) = category == null || category == section
 
-    if (shows(SettingsCategory.Account) && onSwitchProfileClick != null) {
+    if (shows(SettingsCategory.Account)) {
         item(key = "settings-account") {
             SettingsSection(
                 title = stringResource(Res.string.compose_settings_root_account_section),
@@ -32,12 +32,22 @@ internal fun LazyListScope.settingsRootContent(
             ) {
                 SettingsGroup(isTablet = isTablet) {
                     SettingsNavigationRow(
-                        title = stringResource(Res.string.compose_settings_root_switch_profile_title),
-                        description = stringResource(Res.string.compose_settings_root_switch_profile_description),
-                        icon = Icons.Rounded.People,
+                        title = stringResource(Res.string.compose_settings_page_account),
+                        description = stringResource(Res.string.compose_settings_root_account_description),
+                        icon = SettingsPage.Account.icon,
                         isTablet = isTablet,
-                        onClick = onSwitchProfileClick,
+                        onClick = { onPageClick(SettingsPage.Account) },
                     )
+                    if (onSwitchProfileClick != null) {
+                        SettingsGroupDivider(isTablet = isTablet)
+                        SettingsNavigationRow(
+                            title = stringResource(Res.string.compose_settings_root_switch_profile_title),
+                            description = stringResource(Res.string.compose_settings_root_switch_profile_description),
+                            icon = Icons.Rounded.People,
+                            isTablet = isTablet,
+                            onClick = onSwitchProfileClick,
+                        )
+                    }
                 }
             }
         }

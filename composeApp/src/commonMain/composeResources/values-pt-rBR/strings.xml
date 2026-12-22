@@ -531,7 +531,7 @@
     <string name="compose_settings_page_trakt">Trakt</string>
     <string name="compose_settings_page_tracking">Rastreamento</string>
     <string name="compose_settings_root_about_section">SOBRE</string>
-    <string name="compose_settings_root_account_description">Conta e status de sincronização</string>
+    <string name="compose_settings_root_account_description">Plano, data de fim e aparelhos</string>
     <string name="compose_settings_root_account_section">CONTA</string>
     <string name="compose_settings_root_advanced_description">Inicialização e comportamento dos perfis.</string>
     <string name="compose_settings_root_advanced_section">AVANÇADO</string>
