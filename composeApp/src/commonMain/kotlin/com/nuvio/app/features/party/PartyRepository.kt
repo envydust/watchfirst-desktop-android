@@ -555,10 +555,8 @@ object PartyRepository {
     }
 
     private suspend fun refreshEnabled() {
-        if (!ServerConfigurationRepository.active.value.capabilities.watchParty) return
-        val enabled = runRemote { PartyApi.enabled() } ?: return
-        _enabled.value = enabled
-        if (!enabled) finish(PartyEvent.Ended)
+        // WATCHFIRST: never ask the upstream server, its answer could turn the feature back on.
+        _enabled.value = false
     }
 
     private suspend fun refineClock() {

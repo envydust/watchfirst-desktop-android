@@ -126,7 +126,8 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
     }
 
     // Offline: the auto-play fan-out is a network search, so skip it entirely.
-    if (isNetworkOffline()) return null
+    // WATCHFIRST: a tap always searches; the offline check can be wrong and a dead button is worse than an empty list.
+    if (!userInitiated && isNetworkOffline()) return null
 
     previousJob?.cancel()
     onSearchingChanged(true)
@@ -186,7 +187,7 @@ internal fun CoroutineScope.launchPlayerNextEpisodeAutoPlay(
 
     return launch {
         // Connectivity may have dropped between the request and the actual search.
-        if (isNetworkOffline()) {
+        if (!userInitiated && isNetworkOffline()) {
             onSearchingChanged(false)
             return@launch
         }
