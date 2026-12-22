@@ -100,7 +100,8 @@ private val Rounded = RoundedCornerShape(12.dp)
 class WatchfirstGateActions(
     val request: suspend (name: String, email: String) -> Unit,
     val backToForm: () -> Unit,
-    val renew: suspend () -> Unit,
+    /** Runs its argument as soon as the service has the request, before the screen changes. */
+    val renew: suspend (asked: () -> Unit) -> Unit,
     val useAnotherEmail: suspend () -> Unit,
 )
 
@@ -337,10 +338,10 @@ private fun StoppedPanel(stopped: WatchfirstGate.Stopped, email: String, actions
     }
     Spacer(Modifier.height(24.dp))
     if (expired) {
-        RenewButton(stopped.access?.renewal, actions.renew)
+        RenewButton(stopped.access?.renewal, watchfirstRenewalLink(whatsapp, email), actions.renew)
         Spacer(Modifier.height(10.dp))
     }
-    WhatsappButton(whatsapp, primary = !expired)
+    WhatsappButton(if (expired && stopped.access?.renewal != null) watchfirstRenewalLink(whatsapp, email) else whatsapp, primary = !expired)
     Spacer(Modifier.height(18.dp))
     if (email.isNotBlank()) Text(email, color = Dim, fontSize = 13.sp)
     TextButton(
@@ -353,12 +354,10 @@ private fun StoppedPanel(stopped: WatchfirstGate.Stopped, email: String, actions
     ) { Text("Entrar com outro e-mail", color = GreenSoft, fontSize = 14.sp) }
 }
 
-/** "Pedir renovação" and, after asking, what the person is waiting for. */
+/** "Pedir renovação", which also opens WhatsApp, and, after asking, what the person is waiting for. */
 @Composable
-fun WatchfirstRenewal(renewal: String?, onRenew: suspend () -> Unit) = RenewButton(renewal, onRenew)
-
-@Composable
-private fun RenewButton(renewal: String?, onRenew: suspend () -> Unit) {
+private fun RenewButton(renewal: String?, link: String, onRenew: suspend (asked: () -> Unit) -> Unit) {
+    val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -375,7 +374,7 @@ private fun RenewButton(renewal: String?, onRenew: suspend () -> Unit) {
         error = ""
         scope.launch {
             try {
-                onRenew()
+                onRenew { runCatching { uri.openUri(link) } }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
@@ -389,7 +388,9 @@ private fun RenewButton(renewal: String?, onRenew: suspend () -> Unit) {
 
 /** The warning 7, 2 and 1 day before the end, over the app but never over a video. */
 @Composable
-fun WatchfirstReminderCard(access: WatchfirstAccessInfo, onRenew: suspend () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun WatchfirstReminderCard(access: WatchfirstAccessInfo, email: String, onRenew: suspend (asked: () -> Unit) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    val link = watchfirstRenewalLink(access.whatsapp, email)
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -419,7 +420,7 @@ fun WatchfirstReminderCard(access: WatchfirstAccessInfo, onRenew: suspend () -> 
                     busy = true
                     scope.launch {
                         try {
-                            onRenew()
+                            onRenew { runCatching { uri.openUri(link) } }
                         } catch (cancel: CancellationException) {
                             throw cancel
                         } catch (failure: Exception) {
@@ -438,7 +439,7 @@ fun WatchfirstReminderCard(access: WatchfirstAccessInfo, onRenew: suspend () -> 
 
 /** "Conta": plan, end date, devices (view only) and the renewal button. */
 @Composable
-fun WatchfirstAccountCard(plan: String, access: WatchfirstAccessInfo?, now: Long, onRenew: suspend () -> Unit, modifier: Modifier = Modifier) {
+fun WatchfirstAccountCard(plan: String, access: WatchfirstAccessInfo?, email: String, now: Long, onRenew: suspend (asked: () -> Unit) -> Unit, modifier: Modifier = Modifier) {
     val end = access?.expiresAt
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -469,7 +470,12 @@ fun WatchfirstAccountCard(plan: String, access: WatchfirstAccessInfo?, now: Long
             Spacer(Modifier.height(8.dp))
             Text("Termina em " + watchfirstDate(end), color = Muted, fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
-            RenewButton(access.renewal, onRenew)
+            val link = watchfirstRenewalLink(access.whatsapp, email)
+            RenewButton(access.renewal, link, onRenew)
+            if (access.renewal == "pending") {
+                Spacer(Modifier.height(10.dp))
+                WhatsappButton(link, primary = false, text = "Avisar no WhatsApp")
+            }
         }
         Spacer(Modifier.height(22.dp))
         Text("Aparelhos · ${access.devices.size} de ${access.maxDevices}", color = TextMain, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
@@ -573,11 +579,11 @@ private fun Secondary(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun WhatsappButton(link: String, primary: Boolean) {
+private fun WhatsappButton(link: String, primary: Boolean, text: String = "Falar no WhatsApp") {
     val uri = LocalUriHandler.current
     var failed by remember { mutableStateOf(false) }
     val open = { failed = runCatching { uri.openUri(link) }.isFailure }
-    if (primary) Primary("Falar no WhatsApp", onClick = open) else Secondary("Falar no WhatsApp", onClick = open)
+    if (primary) Primary(text, onClick = open) else Secondary(text, onClick = open)
     if (failed) {
         Spacer(Modifier.height(8.dp))
         Text("WhatsApp: (13) 99611-5219", color = Muted, fontSize = 14.sp)

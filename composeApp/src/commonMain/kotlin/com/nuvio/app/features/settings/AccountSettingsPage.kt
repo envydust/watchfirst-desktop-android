@@ -72,6 +72,7 @@ private fun AccountSettingsBody(
             WatchfirstAccountCard(
                 plan = access.plan,
                 access = access.access,
+                email = WatchfirstAccess.savedEmail,
                 now = GMTDate().timestamp,
                 onRenew = WatchfirstAccess::renew,
             )

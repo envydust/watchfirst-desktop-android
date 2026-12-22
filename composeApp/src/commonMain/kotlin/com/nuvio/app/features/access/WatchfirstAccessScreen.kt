@@ -75,7 +75,7 @@ fun WatchfirstReminder(quiet: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         shown?.let {
-            WatchfirstReminderCard(it, WatchfirstAccess::renew, WatchfirstAccess::closeReminder, Modifier.statusBarsPadding().padding(12.dp))
+            WatchfirstReminderCard(it, WatchfirstAccess.savedEmail, WatchfirstAccess::renew, WatchfirstAccess::closeReminder, Modifier.statusBarsPadding().padding(12.dp))
         }
     }
 }

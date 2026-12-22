@@ -237,14 +237,18 @@ object WatchfirstAccess {
     /** From "Seu acesso terminou": forgets this access on the device so another e-mail can ask. */
     suspend fun useAnotherEmail() = signOut()
 
-    /** Asks the owner for more time. Works with the access running or already ended. */
-    suspend fun renew() {
+    /**
+     * Asks the owner for more time. Works with the access running or already ended.
+     * [asked] runs once the service has the request: here, before the screen that asked goes away.
+     */
+    suspend fun renew(asked: () -> Unit) {
         val token = WatchfirstAccessStorage.loadToken() ?: throw WatchfirstAccessException("Entre novamente para pedir a renovação.")
         call(
             method = HttpMethod.Post,
             path = "/api/approval/request",
             body = buildJsonObject { put("v", 2); put("renew", true); put("token", token) },
         )
+        asked()
         fun WatchfirstAccessInfo?.asked() = this?.copy(renewal = renewal ?: "pending")
         _state.update { current ->
             current.copy(
