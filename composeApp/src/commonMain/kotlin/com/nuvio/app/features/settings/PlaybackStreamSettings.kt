@@ -108,6 +108,8 @@ internal fun PlaybackStreamSettings(
                         onClick = { showAutoPlayRegexDialog = true },
                     )
                 }
+                // WATCHFIRST: the app already moves to the next source by itself (PlayerSourceFallback.kt), so the
+                // upstream switch for the same job stays hidden and off.
                 SettingsGroupDivider(isTablet = isTablet)
                 val timeoutSec = settings.streamAutoPlayTimeoutSeconds
                 val timeoutLabel = when (timeoutSec) {
