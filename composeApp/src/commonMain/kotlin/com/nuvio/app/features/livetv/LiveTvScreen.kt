@@ -1,5 +1,6 @@
 package com.nuvio.app.features.livetv
 
+import com.nuvio.app.core.ui.watchfirst.wfScreenBackground
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -90,7 +91,7 @@ internal fun LiveTvScreen(
     val access by WatchfirstAccess.state.collectAsStateWithLifecycle()
     if (!access.liveTvEnabled) {
         LiveTvMessage(
-            modifier = modifier.fillMaxSize().background(colors.background),
+            modifier = modifier.fillMaxSize().wfScreenBackground(),
             title = "TV ao vivo",
             text = "A TV ao vivo está disponível no plano MAX. Fale com o administrador para mudar de plano.",
         )
@@ -118,7 +119,7 @@ internal fun LiveTvScreen(
         groupLiveChannels(filterLiveChannels(state.channels, query, filter, favorites))
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize().background(colors.background)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().wfScreenBackground()) {
         val cardWidth = if (maxWidth >= 600.dp) 264.dp else (maxWidth - ScreenGutter * 2) * 0.62f
 
         NuvioScreen(horizontalPadding = 0.dp) {
@@ -127,7 +128,6 @@ internal fun LiveTvScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(colors.background)
                         .padding(bottom = 12.dp),
                 ) {
                     NuvioScreenHeader(

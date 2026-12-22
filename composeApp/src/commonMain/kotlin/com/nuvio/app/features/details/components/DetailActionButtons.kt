@@ -1,5 +1,10 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.watchfirst.wfPress
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.wfButtonSurface
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -15,8 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -26,7 +29,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +47,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.AppIconResource
 import com.nuvio.app.core.ui.appIconPainter
-import com.nuvio.app.core.ui.backdropControlColor
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_play
 import nuvio.composeapp.generated.resources.details_actions_menu_label
@@ -82,7 +83,8 @@ fun DetailActionButtons(
     val playPainter = appIconPainter(AppIconResource.PlayerPlay)
     val buttonHeight = if (isTablet) 56.dp else 52.dp
     val iconButtonSize = buttonHeight
-    val playShape = RoundedCornerShape(40.dp)
+    val look = MaterialTheme.wfLook
+    val playInteraction = remember { MutableInteractionSource() }
     val hapticFeedback = LocalHapticFeedback.current
     var actionsExpanded by remember { mutableStateOf(false) }
     val menuProgress by animateFloatAsState(
@@ -105,18 +107,19 @@ fun DetailActionButtons(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(buttonHeight),
-                shape = playShape,
-                color = if (playEnabled) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (playEnabled) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                    .height(buttonHeight)
+                    .wfPress(playInteraction)
+                    .wfButtonSurface(look, primary = true, enabled = playEnabled),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable(
+                            interactionSource = playInteraction,
+                            indication = null,
                             enabled = playEnabled,
                             onClick = {
                                 onPlayClick()
@@ -131,11 +134,13 @@ fun DetailActionButtons(
                     Icon(
                         painter = playPainter,
                         contentDescription = null,
+                        tint = look.onButton,
                         modifier = Modifier.size(if (isTablet) 20.dp else 18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = playLabel,
+                        color = look.onButton,
                         style = if (isTablet) {
                             MaterialTheme.typography.titleMedium
                         } else {
@@ -203,20 +208,7 @@ fun DetailActionButtons(
             }
 
             if (hasSecondaryActions) {
-                Surface(
-                    modifier = Modifier.size(iconButtonSize),
-                    shape = CircleShape,
-                    color = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.82f))
-                    },
-                    contentColor = if (actionsExpanded) {
-                        MaterialTheme.colorScheme.background
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                ) {
+                Box(Modifier.size(iconButtonSize).wfButtonSurface(look, primary = actionsExpanded)) {
                     Box(
                         modifier = Modifier
                             .size(iconButtonSize)
@@ -229,6 +221,7 @@ fun DetailActionButtons(
                         Icon(
                             imageVector = Icons.Default.MoreHoriz,
                             contentDescription = actionsMenuLabel,
+                            tint = if (actionsExpanded) look.onButton else MaterialTheme.nuvio.colors.textPrimary,
                             modifier = Modifier
                                 .size(24.dp)
                                 .graphicsLayer {
@@ -307,24 +300,15 @@ private fun DetailIconAction(
     size: Dp,
     onLongClick: (() -> Unit)? = null,
 ) {
-    Surface(
-        modifier = modifier.graphicsLayer {
-            alpha = progress
-            scaleX = 0.86f + (0.14f * progress)
-            scaleY = 0.86f + (0.14f * progress)
-        },
-        shape = CircleShape,
-        color = if (active) {
-            MaterialTheme.colorScheme.onBackground
-        } else {
-            backdropControlColor(MaterialTheme.colorScheme.surfaceVariant)
-        },
-        contentColor = if (active) {
-            MaterialTheme.colorScheme.background
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        tonalElevation = 6.dp,
+    val look = MaterialTheme.wfLook
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                alpha = progress
+                scaleX = 0.86f + (0.14f * progress)
+                scaleY = 0.86f + (0.14f * progress)
+            }
+            .wfButtonSurface(look, primary = active),
     ) {
         Box(
             modifier = Modifier
@@ -339,6 +323,7 @@ private fun DetailIconAction(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
+                tint = if (active) look.onButton else MaterialTheme.nuvio.colors.textPrimary,
                 modifier = Modifier.size(21.dp),
             )
         }

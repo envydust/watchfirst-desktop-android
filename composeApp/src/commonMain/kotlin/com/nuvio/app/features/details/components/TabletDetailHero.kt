@@ -1,5 +1,10 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.GenericShape
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.WF_SLANT
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -108,7 +113,7 @@ fun TabletDetailBackdrop(
             modifier = if (cinematic) {
                 Modifier.graphicsLayer { alpha = 1f - scrollProgress() }
             } else {
-                Modifier
+                Modifier.graphicsLayer { alpha = 1f - scrollProgress() * 0.86f }
             },
             heroTrailerSourceUrl = heroTrailerSourceUrl,
             heroTrailerSourceAudioUrl = heroTrailerSourceAudioUrl,
@@ -119,14 +124,6 @@ fun TabletDetailBackdrop(
             onHeroTrailerReady = onHeroTrailerReady,
             onHeroTrailerFinished = onHeroTrailerFinished,
         )
-        if (!cinematic) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = scrollProgress() * 0.86f }
-                    .background(backgroundColor),
-            )
-        }
     }
 }
 
@@ -170,7 +167,11 @@ private fun BackdropArtwork(
                         cinematicStartFade(size.width, gradientIntensity, isRtl)
                     }
                 } else {
-                    Modifier.background(gradientColor)
+                    // Right side of the screen, cut along the slant of the brand; the scene shows behind it.
+                    val rest = if (MaterialTheme.wfLook.light) 0.5f else 0.3f
+                    Modifier.wrapContentWidth(Alignment.End).fillMaxWidth(0.78f)
+                        .graphicsLayer { alpha = rest + (0.85f - rest) * trailerAlpha }
+                        .clip(SlantedStart)
                 },
             ),
     ) {
@@ -216,39 +217,18 @@ private fun BackdropArtwork(
                 onError = onHeroTrailerFinished,
             )
         }
-
-        if (!cinematic) Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawWithCache {
-                    val sideFade = Brush.horizontalGradient(
-                        colorStops = arrayOf(
-                            0.00f to gradientColor,
-                            0.12f to gradientColor.copy(alpha = 0.98f * gradientIntensity),
-                            0.34f to gradientColor.copy(alpha = opacity.overlayHeavy * gradientIntensity),
-                            0.62f to gradientColor.copy(alpha = opacity.overlayLight * gradientIntensity),
-                            0.86f to gradientColor.copy(alpha = opacity.subtle * gradientIntensity),
-                            1.00f to Color.Transparent,
-                        ),
-                        startX = if (isRtl) size.width else 0f,
-                        endX = if (isRtl) 0f else size.width,
-                    )
-                    val bottomSpread = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0.00f to gradientColor.copy(alpha = 0.12f * gradientIntensity),
-                            0.55f to gradientColor.copy(alpha = 0.12f * gradientIntensity),
-                            1.00f to Color.Transparent,
-                        ),
-                        center = Offset(if (isRtl) size.width else 0f, size.height * 1.15f),
-                        radius = size.width * 0.72f,
-                    )
-                    onDrawBehind {
-                        drawRect(sideFade)
-                        drawRect(bottomSpread)
-                    }
-                },
-        )
     }
+}
+
+/** Leans like the WF stroke along the start edge. */
+private val SlantedStart = GenericShape { size, direction ->
+    val lean = size.height * WF_SLANT
+    if (direction == LayoutDirection.Rtl) {
+        moveTo(0f, 0f); lineTo(size.width - lean, 0f); lineTo(size.width, size.height); lineTo(0f, size.height)
+    } else {
+        moveTo(lean, 0f); lineTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height)
+    }
+    close()
 }
 
 private fun cinematicStartFade(width: Float, intensity: Float, isRtl: Boolean): Brush {

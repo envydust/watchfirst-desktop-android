@@ -2532,7 +2532,7 @@
     <string name="subtitle_shadow">Sombra</string>
     <string name="settings_playback_page_audio">Áudio</string>
     <string name="settings_group_system">Sistema</string>
-    <string name="settings_appearance_description">Ícone do app e idioma</string>
+    <string name="settings_appearance_description">Temas, ícone do app e idioma</string>
     <string name="settings_playback_page_buffer_description">Memória, buffering e cache em disco</string>
     <string name="settings_playback_page_subtitles">Legendas</string>
     <string name="subtitle_font_import">Importar fonte</string>
@@ -2556,4 +2556,9 @@
     <string name="settings_playback_page_up_next">A seguir</string>
     <string name="compose_settings_page_layout">Layout</string>
     <string name="settings_group_you">Você</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_cinema">Cinema</string>
+    <string name="theme_preto_puro">Preto puro</string>
+    <string name="theme_verde_ouro">Verde e dourado</string>
+    <string name="theme_frutiger_aero">Frutiger Aero</string>
 </resources>

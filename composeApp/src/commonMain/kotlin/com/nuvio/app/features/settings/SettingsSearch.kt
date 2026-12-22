@@ -371,15 +371,13 @@ internal fun settingsSearchEntries(
         )
     }
 
-    if (AppFeaturePolicy.themeSelectionEnabled) {
-        addRow(
-            page = SettingsPage.Appearance,
-            key = "theme",
-            title = stringResource(Res.string.settings_appearance_section_theme),
-            pageLabel = appearancePage,
-            section = stringResource(Res.string.settings_appearance_section_theme),
-        )
-    }
+    addRow(
+        page = SettingsPage.Appearance,
+        key = "theme",
+        title = stringResource(Res.string.settings_appearance_section_theme),
+        pageLabel = appearancePage,
+        section = stringResource(Res.string.settings_appearance_section_theme),
+    )
     addRow(
         page = SettingsPage.Appearance,
         key = "amoled",

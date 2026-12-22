@@ -12,33 +12,36 @@ private val supporterThemes = linkedMapOf(
     AppTheme.GRAPHITE to CosmeticEntitlement.GRAPHITE_THEME,
 )
 
-private val standardThemes = listOf(AppTheme.WHITE) + AppTheme.entries.filterNot {
-    it == AppTheme.WHITE || it == AppTheme.CUSTOM || it in supporterThemes
+/** Complete themes: scene, cards, buttons and light. Part of the MAX plan. */
+val watchfirstThemes = listOf(
+    AppTheme.NEON,
+    AppTheme.CINEMA,
+    AppTheme.PRETO_PURO,
+    AppTheme.VERDE_OURO,
+    AppTheme.FRUTIGER_AERO,
+)
+
+private val buttonColors = AppTheme.entries.filterNot {
+    it == AppTheme.WHITE || it == AppTheme.CUSTOM || it in supporterThemes || it in watchfirstThemes
 }
 
-fun availableAppThemes(entitlements: CosmeticEntitlements): List<AppTheme> {
-    if (!AppFeaturePolicy.themeSelectionEnabled) return listOf(AppTheme.WHITE)
+/** Only the MAX plan ([max]) leaves the WATCHFIRST theme. */
+fun availableAppThemes(entitlements: CosmeticEntitlements, max: Boolean): List<AppTheme> {
+    if (!max) return listOf(AppTheme.WHITE)
+    val complete = listOf(AppTheme.WHITE) + watchfirstThemes
+    if (!AppFeaturePolicy.themeSelectionEnabled) return complete
     val supporter = supporterThemes
         .filterValues(entitlements::includes)
         .keys
         .toList()
-    return supporter + AppTheme.CUSTOM + standardThemes
+    return complete + supporter + AppTheme.CUSTOM + buttonColors
 }
 
 fun resolveAppTheme(
     selectedTheme: AppTheme?,
     entitlements: CosmeticEntitlements,
-): AppTheme {
-    if (!AppFeaturePolicy.themeSelectionEnabled) return AppTheme.WHITE
-    if (selectedTheme == null) {
-        return supporterThemes
-            .filterValues(entitlements::includes)
-            .keys
-            .firstOrNull()
-            ?: AppTheme.WHITE
-    }
-    return selectedTheme.takeIf { it in availableAppThemes(entitlements) } ?: AppTheme.WHITE
-}
+    max: Boolean,
+): AppTheme = selectedTheme?.takeIf { it in availableAppThemes(entitlements, max) } ?: AppTheme.WHITE
 
 fun resolveCustomThemeColors(colors: CustomThemeColors, memberTier: MemberTier?): CustomThemeColors =
     if (memberTier == null) CustomThemeColors.solid(colors.second) else colors

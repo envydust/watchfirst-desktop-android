@@ -963,7 +963,6 @@ private fun EpisodeHorizontalCard(
                     ),
                 height = progressBarHeight,
                 trackColor = Color.White.copy(alpha = 0.22f),
-                fillColor = MaterialTheme.colorScheme.primary,
             )
         }
     }
@@ -1352,8 +1351,7 @@ private fun EpisodeListCard(
                         .padding(start = 12.dp, bottom = 10.dp),
                     height = 5.dp,
                     trackColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f),
-                    fillColor = MaterialTheme.colorScheme.primary,
-                )
+                    )
             }
     }
 }

@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import com.nuvio.app.core.ui.watchfirst.WfDarkTheme
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.MutableTransitionState
@@ -1426,6 +1427,32 @@ internal fun MainAppContent(
                                 onPosterLongClick = { meta ->
                                     openPosterActions(PosterActionTarget(preview = meta))
                                 },
+                                onHeroPlay = { item ->
+                                    if (item.type.lowercase() == "movie") {
+                                        val resume = WatchProgressRepository.progressForVideo(item.id, item.id)?.takeIf { it.isResumable }
+                                        launchPlaybackWithDownloadPreference(
+                                            type = item.type,
+                                            videoId = item.id,
+                                            parentMetaId = item.id,
+                                            parentMetaType = item.type,
+                                            title = item.name,
+                                            logo = item.logo,
+                                            poster = item.poster,
+                                            background = item.banner,
+                                            seasonNumber = null,
+                                            episodeNumber = null,
+                                            episodeTitle = null,
+                                            episodeThumbnail = null,
+                                            pauseDescription = item.description,
+                                            resumePositionMs = resume?.lastPositionMs,
+                                            resumeProgressFraction = resume?.progressFraction,
+                                            manualSelection = false,
+                                            startFromBeginning = false,
+                                        )
+                                    } else {
+                                        navController.openPreview(item)
+                                    }
+                                },
                                 onLibraryPosterClick = { item ->
                                     navController.navigate(
                                         DetailRoute(type = item.type, id = item.id, title = item.name),
@@ -1587,7 +1614,7 @@ internal fun MainAppContent(
                     EntityDestination(route = route, navController = navController)
                 }
                 entry<StreamRoute> { route ->
-                    StreamDestination(
+                    WfDarkTheme { StreamDestination(
                         route = route,
                         onLandscapeLoadingChanged = { visible ->
                             if (currentRoute == route) streamLandscapeLoadingVisible = visible
@@ -1596,7 +1623,7 @@ internal fun MainAppContent(
                         p2pEnabled = p2pSettingsUiState.p2pEnabled,
                         openExternalPlayback = ::openExternalPlayback,
                         openExternalStreamUrl = ::openExternalStreamUrl,
-                    )
+                    ) }
                 }
                 entry<PlayerRoute>(
                     metadata = if (isIos) {
@@ -1617,7 +1644,7 @@ internal fun MainAppContent(
                             onDispose { visiblePlayerEntries -= 1 }
                         }
                     }
-                    PlayerDestination(
+                    WfDarkTheme { PlayerDestination(
                         route = route,
                         navController = navController,
                         externalPlayerId = playerSettingsUiState.externalPlayerId,
@@ -1627,7 +1654,7 @@ internal fun MainAppContent(
                         launchExternalPlayer = launchExternalPlayer,
                         openExternalStreamUrl = ::openExternalStreamUrl,
                         onOpenPartyMedia = ::openPartyMedia,
-                    )
+                    ) }
                 }
                 entry<CatalogRoute> { route ->
                     CatalogDestination(

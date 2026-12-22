@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui.jelly
 
+import com.nuvio.app.core.ui.watchfirst.wfLook
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +56,7 @@ internal fun JellyTabRow(
 ) {
     val tokens = MaterialTheme.nuvio
     val palette = MaterialTheme.themePalette
-    val color = if (active) tokens.colors.accent else tokens.colors.textMuted
+    val color = if (active) MaterialTheme.wfLook.accentText else tokens.colors.textSecondary
     val iconSize = if (compactSize) 24.dp else 28.dp
     val labelHeight = if (compactSize) 14.dp else 16.dp
     val iconModifier = Modifier.size(iconSize)

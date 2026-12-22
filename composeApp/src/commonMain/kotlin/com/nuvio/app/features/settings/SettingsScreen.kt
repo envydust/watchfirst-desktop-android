@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import androidx.compose.ui.unit.sp
 import com.nuvio.app.core.build.AppFeaturePolicy
 
 import androidx.compose.foundation.layout.Arrangement
@@ -922,7 +923,7 @@ private fun TabletSettingsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
                         .padding(bottom = 20.dp),
-                    style = MaterialTheme.typography.displayLarge,
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 30.sp, lineHeight = 36.sp),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                 )

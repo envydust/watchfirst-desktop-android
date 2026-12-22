@@ -1,5 +1,12 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.nuvio.app.core.ui.watchfirst.wfPress
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.wfButtonSurface
+import com.nuvio.app.core.ui.watchfirst.wfBarBackground
+import com.nuvio.app.core.ui.watchfirst.wfScreenBackground
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -88,7 +95,7 @@ fun NuvioScreen(
         state = listState,
         modifier = modifier
             .fillMaxSize()
-            .background(tokens.colors.background),
+            .wfScreenBackground(),
         contentPadding = PaddingValues(
             start = horizontalPadding,
             top = topPadding ?: tokens.spacing.screenTop + statusBarTop + nuvioPlatformExtraTopPadding,
@@ -165,7 +172,7 @@ fun NuvioScreenHeader(
         Row(
             modifier = Modifier
                 .matchParentSize()
-                .background(tokens.colors.background)
+                .wfBarBackground()
                 .nuvioConsumePointerEvents(),
         ) {}
         Row(
@@ -222,7 +229,7 @@ fun NuvioSectionLabel(
         text = text,
         modifier = modifier,
         style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.nuvio.colors.textMuted,
+        color = if (MaterialTheme.wfLook.light) MaterialTheme.nuvio.colors.textPrimary else MaterialTheme.nuvio.colors.textMuted,
         fontWeight = FontWeight.Bold,
     )
 }
@@ -309,20 +316,16 @@ fun NuvioPrimaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
-    val tokens = MaterialTheme.nuvio
-    Button(
-        onClick = onClick,
+    val look = MaterialTheme.wfLook
+    val interaction = remember { MutableInteractionSource() }
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(54.dp),
-        enabled = enabled,
-        shape = tokens.shapes.button,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = tokens.colors.accent,
-            contentColor = tokens.colors.onAccent,
-            disabledContainerColor = tokens.colors.accent.copy(alpha = tokens.opacity.disabled),
-            disabledContentColor = tokens.colors.onAccent.copy(alpha = tokens.opacity.disabled),
-        ),
+            .height(54.dp)
+            .wfPress(interaction)
+            .wfButtonSurface(look, primary = true, enabled = enabled)
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
             targetState = text,
@@ -331,6 +334,7 @@ fun NuvioPrimaryButton(
         ) { animatedText ->
             Text(
                 text = animatedText,
+                color = look.onButton,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )

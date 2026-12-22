@@ -1,5 +1,6 @@
 package com.nuvio.app.features.access
 
+import com.nuvio.app.core.ui.watchfirst.WfDarkTheme
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,7 +50,7 @@ fun WatchfirstAccessScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    WatchfirstGateContent(
+    WfDarkTheme { WatchfirstGateContent(
         gate = state.gate,
         savedName = WatchfirstAccess.savedName,
         savedEmail = WatchfirstAccess.savedEmail,
@@ -58,7 +59,7 @@ fun WatchfirstAccessScreen(modifier: Modifier = Modifier) {
             WatchfirstGateActions(WatchfirstAccess::request, WatchfirstAccess::backToForm, WatchfirstAccess::renew, WatchfirstAccess::useAnotherEmail)
         },
         modifier = modifier.background(Color(0xFF080C10)).windowInsetsPadding(WindowInsets.systemBars).imePadding(),
-    )
+    ) }
 }
 
 /** Drop in the main screen: slides in when a warning is due. [quiet] hides it, for example during a video. */
@@ -75,7 +76,7 @@ fun WatchfirstReminder(quiet: Boolean, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         shown?.let {
-            WatchfirstReminderCard(it, WatchfirstAccess.savedEmail, WatchfirstAccess::renew, WatchfirstAccess::closeReminder, Modifier.statusBarsPadding().padding(12.dp))
+            WfDarkTheme { WatchfirstReminderCard(it, WatchfirstAccess.savedEmail, WatchfirstAccess::renew, WatchfirstAccess::closeReminder, Modifier.statusBarsPadding().padding(12.dp)) }
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.nuvio.app
 
+import androidx.compose.foundation.layout.width
+import com.nuvio.app.core.ui.watchfirst.wfScreenBackground
+import com.nuvio.app.core.ui.watchfirst.WfRunningMark
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -89,6 +92,8 @@ internal data class AppTabActions(
     val onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     val onPosterClick: ((MetaPreview) -> Unit)? = null,
     val onPosterLongClick: ((MetaPreview) -> Unit)? = null,
+    /** "Assistir" on the home screen: films start, series open their page. */
+    val onHeroPlay: ((MetaPreview) -> Unit)? = null,
     val onLiveChannelPlay: ((MetaPreview) -> Unit)? = null,
     val onLibraryPosterClick: ((LibraryItem) -> Unit)? = null,
     val onLibraryPosterLongClick: ((LibraryItem, LibrarySection) -> Unit)? = null,
@@ -142,6 +147,7 @@ internal fun AppTabHost(
                             scrollToTopRequests = requests.homeScrollToTopRequests,
                             onCatalogClick = actions.onCatalogClick,
                             onPosterClick = actions.onPosterClick,
+                            onHeroPlay = actions.onHeroPlay,
                             onPosterLongClick = actions.onPosterLongClick,
                             onContinueWatchingClick = actions.onContinueWatchingClick,
                             onContinueWatchingLongPress = actions.onContinueWatchingLongPress,
@@ -224,23 +230,11 @@ internal fun ContinueWatchingItem.isCloudLibraryContinueWatchingItem(): Boolean 
 internal fun AppLoadingContent(
     modifier: Modifier = Modifier,
 ) {
-    val tokens = MaterialTheme.nuvio
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            AppBrandWordmark(
-                contentDescription = stringResource(Res.string.app_brand_name),
-                modifier = Modifier
-                    .fillMaxWidth(0.48f)
-                    .height(44.dp),
-            )
-            Spacer(modifier = Modifier.height(tokens.spacing.sectionGap))
-            WatchfirstLaunchProgress(modifier = Modifier.fillMaxWidth(0.34f))
-        }
+        WfRunningMark(Modifier.width(118.dp))
     }
 }
 
@@ -252,10 +246,15 @@ internal fun AppLaunchOverlay(
     Box(
         modifier = modifier.zIndex(NuvioTokens.Z.dialog),
     ) {
-        ProfileBackgroundBackdrop(
-            profile = profile,
-            modifier = Modifier.fillMaxSize(),
-        )
+        // A profile picture chosen as background keeps its place; otherwise the theme's scene.
+        if (profile?.profileBackgroundId != null || profile?.profileBackgroundUrl != null) {
+            ProfileBackgroundBackdrop(
+                profile = profile,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Box(Modifier.fillMaxSize().wfScreenBackground())
+        }
         AppLoadingContent(modifier = Modifier.fillMaxSize())
     }
 }

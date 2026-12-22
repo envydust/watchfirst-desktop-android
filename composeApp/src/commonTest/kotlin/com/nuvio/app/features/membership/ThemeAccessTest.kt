@@ -8,42 +8,43 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ThemeAccessTest {
-    @Test
-    fun memberWithoutSavedThemeDefaultsToGold() {
-        if (!AppFeaturePolicy.themeSelectionEnabled) return
-        val entitlements = CosmeticEntitlements(setOf(CosmeticEntitlement.GOLD_THEME))
+    private val complete = listOf(AppTheme.WHITE) + watchfirstThemes
 
-        assertEquals(AppTheme.GOLD, resolveAppTheme(null, entitlements))
+    @Test
+    fun basicPlanOnlyHasTheWatchfirstTheme() {
+        val entitled = CosmeticEntitlements(setOf(CosmeticEntitlement.GOLD_THEME))
+
+        assertEquals(listOf(AppTheme.WHITE), availableAppThemes(entitled, max = false))
+        AppTheme.entries.forEach { theme ->
+            assertEquals(AppTheme.WHITE, resolveAppTheme(theme, entitled, max = false))
+        }
     }
 
     @Test
-    fun unavailableSupporterThemeFallsBackToWhite() {
-        assertEquals(
-            AppTheme.WHITE,
-            resolveAppTheme(AppTheme.JADE, CosmeticEntitlements.None),
-        )
+    fun maxPlanGetsTheCompleteThemesFirst() {
+        val themes = availableAppThemes(CosmeticEntitlements.None, max = true)
+
+        assertEquals(complete, themes.take(complete.size))
+        assertEquals(themes.size, themes.distinct().size)
+        watchfirstThemes.forEach { theme ->
+            assertEquals(theme, resolveAppTheme(theme, CosmeticEntitlements.None, max = true))
+        }
     }
 
     @Test
-    fun availableThemesKeepStandardThemesAndEntitledSupporterThemes() {
-        if (!AppFeaturePolicy.themeSelectionEnabled) return
-        val entitlements = CosmeticEntitlements(setOf(CosmeticEntitlement.ROSE_GOLD_THEME))
-        val themes = availableAppThemes(entitlements)
+    fun nothingSavedMeansTheWatchfirstTheme() {
+        assertEquals(AppTheme.WHITE, resolveAppTheme(null, CosmeticEntitlements.None, max = true))
+        assertEquals(AppTheme.WHITE, resolveAppTheme(null, CosmeticEntitlements.None, max = false))
+    }
 
-        assertEquals(AppTheme.ROSE_GOLD, themes.first())
-        assertTrue(AppTheme.WHITE in themes)
-        assertTrue(AppTheme.CRIMSON in themes)
+    @Test
+    fun buttonColorsFollowTheBuildSwitch() {
+        val themes = availableAppThemes(CosmeticEntitlements.None, max = true)
+
+        assertEquals(AppFeaturePolicy.themeSelectionEnabled, AppTheme.CRIMSON in themes)
+        assertEquals(AppFeaturePolicy.themeSelectionEnabled, AppTheme.CUSTOM in themes)
         assertTrue(AppTheme.GOLD !in themes)
-    }
-
-    @Test
-    fun customThemesAreAvailableWithoutMembership() {
-        if (!AppFeaturePolicy.themeSelectionEnabled) return
-        val themes = availableAppThemes(CosmeticEntitlements.None)
-
-        assertEquals(AppTheme.CUSTOM, themes.first())
-        assertEquals(AppTheme.CUSTOM, resolveAppTheme(AppTheme.CUSTOM, CosmeticEntitlements.None))
-        assertEquals(AppTheme.WHITE, resolveAppTheme(null, CosmeticEntitlements.None))
+        assertEquals(AppTheme.WHITE, resolveAppTheme(AppTheme.JADE, CosmeticEntitlements.None, max = true))
     }
 
     @Test
@@ -71,27 +72,5 @@ class ThemeAccessTest {
         (listOf(null) + MemberTier.entries).forEach { tier ->
             assertEquals(colors, resolveCustomThemeColors(colors, tier))
         }
-    }
-
-    @Test
-    fun customThemeFollowsEntitledPresetsAndPrecedesStandardThemes() {
-        if (!AppFeaturePolicy.themeSelectionEnabled) return
-        val themes = availableAppThemes(
-            CosmeticEntitlements(setOf(CosmeticEntitlement.GOLD_THEME)),
-        )
-
-        assertEquals(listOf(AppTheme.GOLD, AppTheme.CUSTOM, AppTheme.WHITE), themes.take(3))
-        assertEquals(themes.size, themes.distinct().size)
-    }
-
-    @Test
-    fun onlyTheWatchfirstThemeIsAvailableWhenSelectionIsDisabled() {
-        if (AppFeaturePolicy.themeSelectionEnabled) return
-        val entitled = CosmeticEntitlements(setOf(CosmeticEntitlement.GOLD_THEME))
-
-        assertEquals(listOf(AppTheme.WHITE), availableAppThemes(CosmeticEntitlements.None))
-        assertEquals(listOf(AppTheme.WHITE), availableAppThemes(entitled))
-        assertEquals(AppTheme.WHITE, resolveAppTheme(null, entitled))
-        assertEquals(AppTheme.WHITE, resolveAppTheme(AppTheme.CRIMSON, CosmeticEntitlements.None))
     }
 }

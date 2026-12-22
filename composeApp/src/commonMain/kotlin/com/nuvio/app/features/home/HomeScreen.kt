@@ -1,5 +1,6 @@
 package com.nuvio.app.features.home
 
+import com.nuvio.app.features.home.components.WfHomeHero
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
@@ -127,6 +128,7 @@ fun HomeScreen(
     scrollToTopRequests: Flow<Unit> = emptyFlow(),
     onCatalogClick: ((HomeCatalogSection) -> Unit)? = null,
     onPosterClick: ((MetaPreview) -> Unit)? = null,
+    onHeroPlay: ((MetaPreview) -> Unit)? = null,
     onPosterLongClick: ((MetaPreview) -> Unit)? = null,
     onContinueWatchingClick: ((ContinueWatchingItem) -> Unit)? = null,
     onContinueWatchingLongPress: ((ContinueWatchingItem) -> Unit)? = null,
@@ -1014,19 +1016,14 @@ fun HomeScreen(
                             isLoading -> HomeSkeletonHero(
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
-                                mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
                             )
 
-                            homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
+                            homeUiState.heroItems.isNotEmpty() -> WfHomeHero(
                                 items = homeHeroState.items,
-                                modifier = Modifier,
+                                onOpen = { onPosterClick?.invoke(it) },
+                                onPlay = { (onHeroPlay ?: onPosterClick)?.invoke(it) },
                                 viewportHeight = maxHeight,
-                                mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                listState = homeListState,
-                                stretchPx = { heroStretchState.stretchPx },
-                                showImdbRating = homeHeroState.showImdbRating,
-                                showMdbListRatings = homeHeroState.showMdbListRatings,
-                                onItemClick = onPosterClick,
+                                onLongPress = onPosterLongClick,
                             )
 
                             else -> HomeHeroReservedSpace(

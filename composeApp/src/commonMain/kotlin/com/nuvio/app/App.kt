@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import com.nuvio.app.core.ui.watchfirst.WfThemeBlade
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -105,7 +106,7 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
         androidx.compose.runtime.CompositionLocalProvider(
             com.nuvio.app.core.performance.LocalLightMode provides lightMode,
         ) {
-            content()
+            WfThemeBlade(content = content)
         }
     }
 }

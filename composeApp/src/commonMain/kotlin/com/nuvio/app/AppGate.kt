@@ -1,5 +1,6 @@
 package com.nuvio.app
 
+import com.nuvio.app.core.ui.watchfirst.WfOpening
 import com.nuvio.app.features.settings.PreloadAppBrandWordmark
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.MutableTransitionState
@@ -456,6 +457,13 @@ internal fun AppGate(
         )
     }
 
+    var homeReady by remember { mutableStateOf(false) }
+    // Where the person lands first: home, entry screen or profiles.
+    val firstScreenReady = when (gateScreen) {
+        AppGateScreen.Loading.name -> false
+        AppGateScreen.Main.name -> homeReady || !renderMainContent
+        else -> true
+    }
     Box(modifier = Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = gateScreen,
@@ -525,6 +533,7 @@ internal fun AppGate(
                             onTabTitles = onTabTitles,
                             appGateController = appGateController,
                             onRootContentReady = { ready ->
+                                homeReady = ready
                                 if (ready) {
                                     profileSelectionLoading = false
                                 }
@@ -628,5 +637,6 @@ internal fun AppGate(
                 }
             }
         }
+        WfOpening(ready = firstScreenReady, modifier = Modifier.zIndex(NuvioTokens.Z.toast))
     }
 }

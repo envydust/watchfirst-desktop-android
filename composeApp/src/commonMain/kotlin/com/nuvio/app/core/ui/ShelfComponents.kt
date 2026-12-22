@@ -1,5 +1,10 @@
 package com.nuvio.app.core.ui
 
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.nuvio.app.core.ui.watchfirst.WfSectionMark
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.wfLean
+import com.nuvio.app.core.ui.watchfirst.rememberWfRowLean
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -78,6 +83,8 @@ fun <T> NuvioShelfSection(
     ScreenActivityEffect(state) { active ->
         if (!active) state.stopScroll()
     }
+    // The row leans with its speed, on the slant of the brand.
+    val lean = rememberWfRowLean(state)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.controlGap + NuvioTokens.Space.s2),
@@ -91,7 +98,9 @@ fun <T> NuvioShelfSection(
             )
         }
         LazyRow(
-            modifier = rowModifier.nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
+            modifier = rowModifier
+                .then(if (lean != null) Modifier.nestedScroll(lean) else Modifier)
+                .nuvioHorizontalScrollBleed(LocalVerticalBarPadding.current),
             state = state,
             contentPadding = rowContentPadding.withVerticalBar(),
             horizontalArrangement = Arrangement.spacedBy(itemSpacing),
@@ -102,17 +111,17 @@ fun <T> NuvioShelfSection(
                     key = { entry -> entry.lazyKey },
                 ) { keyedEntry ->
                     if (animatePlacement) {
-                        Box(modifier = Modifier.animateItem()) { itemContent(keyedEntry.value) }
+                        Box(modifier = Modifier.animateItem().wfLean(lean)) { itemContent(keyedEntry.value) }
                     } else {
-                        itemContent(keyedEntry.value)
+                        Box(Modifier.wfLean(lean)) { itemContent(keyedEntry.value) }
                     }
                 }
             } else {
                 items(entries) { entry ->
                     if (animatePlacement) {
-                        Box(modifier = Modifier.animateItem()) { itemContent(entry) }
+                        Box(modifier = Modifier.animateItem().wfLean(lean)) { itemContent(entry) }
                     } else {
-                        itemContent(entry)
+                        Box(Modifier.wfLean(lean)) { itemContent(entry) }
                     }
                 }
             }
@@ -154,7 +163,7 @@ fun NuvioPosterCard(
                 .fillMaxWidth()
                 .aspectRatio(shape.aspectRatio)
                 .clip(cardShape)
-                .border(1.dp, tokens.colors.borderSubtle, cardShape)
+                .border(MaterialTheme.wfLook.posterBorderWidth, MaterialTheme.wfLook.posterBorder, cardShape)
                 .background(tokens.colors.surface)
                 .nuvioCardDepth(
                     shape = cardShape,
@@ -236,7 +245,7 @@ fun NuvioPosterCard(
                         Text(
                             text = bottomLeftText.orEmpty(),
                             style = MaterialTheme.typography.labelMedium,
-                            color = tokens.colors.textPrimary,
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = catalogLogoOverlaySize.textMaxWidth),
@@ -288,13 +297,7 @@ internal fun NuvioShelfSectionHeader(
             horizontalArrangement = Arrangement.spacedBy(tokens.spacing.controlGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(20.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(tokens.colors.accent),
-            )
+            WfSectionMark()
             Text(
                 text = title,
                 modifier = Modifier.weight(1f),

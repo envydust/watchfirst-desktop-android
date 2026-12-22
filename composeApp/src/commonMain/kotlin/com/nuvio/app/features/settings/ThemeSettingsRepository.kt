@@ -4,6 +4,7 @@ import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.ThemeColors
+import com.nuvio.app.features.access.WatchfirstAccess
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.availableAppThemes
 import com.nuvio.app.features.membership.resolveAppTheme
@@ -14,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 object ThemeSettingsRepository {
@@ -100,7 +103,7 @@ object ThemeSettingsRepository {
     fun setTheme(theme: AppTheme) {
         ensureLoaded()
         val access = MemberAccessRepository.access.value
-        if (theme !in availableAppThemes(access.entitlements)) return
+        if (theme !in availableAppThemes(access.entitlements, maxPlan())) return
         if (_selectedThemePreference.value == theme) return
         _selectedThemePreference.value = theme
         ThemeSettingsStorage.saveSelectedTheme(theme.name)
@@ -164,13 +167,22 @@ object ThemeSettingsRepository {
                 if (hasLoaded) applyEffectiveTheme()
             }
         }
+        // The complete themes belong to the MAX plan: leaving it brings the WATCHFIRST theme back, and returning restores the choice.
+        scope.launch {
+            WatchfirstAccess.state.map { it.plan }.distinctUntilChanged().collect {
+                if (hasLoaded) applyEffectiveTheme()
+            }
+        }
     }
+
+    private fun maxPlan(): Boolean = WatchfirstAccess.state.value.plan == "max"
 
     private fun applyEffectiveTheme() {
         val access = MemberAccessRepository.access.value
         val effective = resolveAppTheme(
             selectedTheme = _selectedThemePreference.value,
             entitlements = access.entitlements,
+            max = maxPlan(),
         )
         _customThemeColors.value = resolveCustomThemeColors(_customThemePreference.value, access.tier)
         _selectedTheme.value = effective

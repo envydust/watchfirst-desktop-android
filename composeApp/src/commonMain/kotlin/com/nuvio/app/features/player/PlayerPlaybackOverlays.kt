@@ -86,7 +86,6 @@ internal fun BoxScope.PlayerPlaybackOverlays(
     ) {
         OpeningOverlay(
             artwork = backdropArtwork,
-            logo = logo,
             title = title,
             onBack = onBackWithProgress,
             horizontalSafePadding = horizontalSafePadding,

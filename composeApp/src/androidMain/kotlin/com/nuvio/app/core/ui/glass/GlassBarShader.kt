@@ -6,6 +6,9 @@ uniform float2 resolution;
 uniform float density;
 uniform float outset;
 uniform float glowStrength;
+uniform float corner;
+uniform float cover;
+uniform float3 glass;
 
 half3 sampleLight(float2 position, float2 tangent) {
     float2 spread = tangent * density * 10.0;
@@ -16,19 +19,19 @@ half3 sampleLight(float2 position, float2 tangent) {
 
 half4 main(float2 position) {
     float2 halfSize = resolution * 0.5 - outset;
-    float radius = halfSize.y;
+    float radius = min(corner, halfSize.y);
     float2 local = position - resolution * 0.5;
-    float2 capsule = float2(max(abs(local.x) - halfSize.x + radius, 0.0), local.y);
+    float2 capsule = max(abs(local) - halfSize + radius, 0.0);
     float distanceToCenter = length(capsule);
     float distanceToEdge = distanceToCenter - radius;
     float coverage = 1.0 - smoothstep(-0.5, 0.5, distanceToEdge);
     if (coverage <= 0.0) return half4(0.0);
 
-    float2 normal = float2(capsule.x * sign(local.x), capsule.y)
+    float2 normal = (capsule * sign(local))
         / max(distanceToCenter, 0.001);
     float2 tangent = float2(-normal.y, normal.x);
     float depth = max(-distanceToEdge, 0.0) / density;
-    half3 surface = mix(backdrop.eval(position).rgb, half3(28.0, 28.0, 30.0) / 255.0, 0.55);
+    half3 surface = mix(backdrop.eval(position).rgb, half3(glass), cover);
     if (depth >= 16.0 || glowStrength <= 0.0) return half4(surface * coverage, coverage);
 
     float rim = exp(-0.0565 * depth - 0.0322 * depth * depth);

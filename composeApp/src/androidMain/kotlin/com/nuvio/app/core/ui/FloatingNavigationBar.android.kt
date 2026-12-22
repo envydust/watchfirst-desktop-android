@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.core.ui.watchfirst.wfLook
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -46,6 +47,8 @@ import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
 import kotlin.math.max
 
+internal val FloatingBarCorner = 26.dp
+
 internal actual val floatingNavigationGlowSupported: Boolean
     get() = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
 
@@ -67,7 +70,7 @@ internal actual fun FloatingNavigationBar(
         label = "nav_glow_strength",
     )
     val tokens = MaterialTheme.nuvio
-    val accentColor = tokens.colors.accent
+    val accentColor = MaterialTheme.wfLook.accentText
     val selectedSurface = accentColor.copy(alpha = NuvioTokens.Opacity.selected)
     val labelFraction by animateFloatAsState(
         targetValue = scrollState?.labelVisibility ?: 1f,
@@ -147,7 +150,7 @@ internal actual fun FloatingNavigationBar(
                     ) {
                         Box(
                             Modifier.matchParentSize()
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(FloatingBarCorner))
                                 .drawWithContent {
                                     drawContent()
                                     drawJellyGlow(motion.frame, accentColor.copy(alpha = accentColor.alpha * glowStrength))

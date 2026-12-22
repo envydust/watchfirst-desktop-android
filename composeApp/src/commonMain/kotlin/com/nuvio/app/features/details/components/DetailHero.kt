@@ -1,5 +1,18 @@
 package com.nuvio.app.features.details.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.watchfirst.wfTitleFamily
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.WF_SLANT
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,7 +57,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -97,11 +109,15 @@ fun DetailHero(
             8.dp +
             ((40.dp - muteIconSize) / 2)
         val bottomGradientColor = heroGradientColor ?: MaterialTheme.colorScheme.background
-        var logoLoadError by remember(meta.id, meta.logo) {
-            mutableStateOf(false)
+        val look = MaterialTheme.wfLook
+        val paper = if (look.light) MaterialTheme.colorScheme.surface else bottomGradientColor
+        val fade = remember(paper, look.light) {
+            if (look.light) Brush.verticalGradient(0.30f to paper.copy(alpha = 0f), 0.92f to paper) else Brush.verticalGradient(0.40f to paper.copy(alpha = 0f), 1f to paper.copy(alpha = 0.9f))
         }
-        val logoUrl = meta.logo?.takeIf { it.isNotBlank() }
+        val line = remember(look) { Brush.horizontalGradient(look.line) }
 
+        // Keeps the text above the cut, which climbs towards the right.
+        val titleLift = minOf(maxWidth * WF_SLANT, heroHeight * 0.3f) * 0.86f
         val heroBaseHeightPx = with(LocalDensity.current) { heroHeight.roundToPx() }
         LaunchedEffect(heroBaseHeightPx) { onHeightChanged(heroBaseHeightPx) }
 
@@ -121,7 +137,18 @@ fun DetailHero(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (cinematicBackground) Modifier.featherArtwork() else Modifier),
+                        .drawWithContent {
+                            // The film leaves the page along the slant of the brand; the line of light follows the cut.
+                            val thick = 8.dp.toPx()
+                            val low = size.height - thick
+                            val high = low - minOf(size.width * WF_SLANT, size.height * 0.3f)
+                            val shown = Path().apply { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width, high); lineTo(0f, low); close() }
+                            clipPath(shown) {
+                                this@drawWithContent.drawContent()
+                                drawRect(fade)
+                            }
+                            drawLine(line, Offset(-10f, low), Offset(size.width + 10f, high), thick)
+                        },
                 ) {
                     val imageUrl = meta.background ?: meta.poster
                     if (imageUrl != null) {
@@ -226,63 +253,33 @@ fun DetailHero(
                     }
                 }
 
-                if (!cinematicBackground) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(if (isTablet) 360.dp else 320.dp)
-                            .align(Alignment.BottomCenter)
-                            .background(
-                                Brush.verticalGradient(
-                                    colorStops = arrayOf(
-                                        0.00f to Color.Transparent,
-                                        0.16f to bottomGradientColor.copy(alpha = 0.04f),
-                                        0.32f to bottomGradientColor.copy(alpha = 0.14f),
-                                        0.50f to bottomGradientColor.copy(alpha = 0.34f),
-                                        0.68f to bottomGradientColor.copy(alpha = 0.62f),
-                                        0.84f to bottomGradientColor.copy(alpha = 0.84f),
-                                        1.00f to bottomGradientColor,
-                                    ),
-                                ),
-                            ),
-                    )
-                }
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (isTablet) 32.dp else 18.dp)
-                        .padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                        .padding(horizontal = if (isTablet) 32.dp else 20.dp)
+                        .padding(bottom = titleLift),
+                    horizontalAlignment = Alignment.Start,
                 ) {
-                    if (logoUrl != null && !logoLoadError) {
-                        AsyncImage(
-                            model = logoUrl,
-                            contentDescription = stringResource(Res.string.detail_logo_content_description, meta.name),
-                            modifier = Modifier
-                                .fillMaxWidth(if (isTablet) 0.56f else 0.6f)
-                                .widthIn(max = contentMaxWidth)
-                                .height(if (isTablet) 72.dp else 80.dp),
-                            alignment = Alignment.Center,
-                            contentScale = ContentScale.Fit,
-                            onError = { logoLoadError = true },
-                        )
-                    } else {
-                        Text(
-                            text = meta.name,
-                            style = if (isTablet) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    val length = meta.name.length
+                    val titleSize = if (length > 26) 34.sp else if (length > 13) 42.sp else 54.sp
+                    Text(
+                        text = meta.name,
+                        modifier = Modifier.widthIn(max = contentMaxWidth).semantics { heading() },
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontFamily = wfTitleFamily(),
+                        fontSize = titleSize,
+                        lineHeight = titleSize * 1.08f,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
 
                     if (meta.genres.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = meta.genres.take(3).joinToString(" \u2022 "),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.nuvio.colors.textSecondary,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                 }

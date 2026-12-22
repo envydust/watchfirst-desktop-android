@@ -1,5 +1,8 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.watchfirst.WfProgress
 import com.nuvio.app.core.performance.LocalLightMode
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -92,6 +95,7 @@ private val ContinueWatchingNewEpisodeBadgeColor = Color(0xFF1D4ED8)
 private val ContinueWatchingNewSeasonBadgeColor = Color(0xFFB45309)
 private const val ContinueWatchingLandscapeCardScale = 1.2f
 internal val HomeContinueWatchingSectionBottomPadding = 12.dp
+private val ContinueWatchingCardTextHeight = 49.dp
 
 internal fun continueWatchingLandscapeCardWidth(basePosterWidthDp: Int): Dp =
     (landscapePosterWidth(basePosterWidthDp).value * ContinueWatchingLandscapeCardScale).dp
@@ -107,7 +111,7 @@ internal fun continueWatchingSectionHeightEstimate(
     val headerHeight = NuvioTokens.Space.s40
     val headerToRowGap = NuvioTokens.Space.s8 + NuvioTokens.Space.s2
     val rowHeight = when (style) {
-        ContinueWatchingSectionStyle.Card -> continueWatchingLandscapeCardHeight(basePosterWidthDp)
+        ContinueWatchingSectionStyle.Card -> continueWatchingLandscapeCardHeight(basePosterWidthDp) + ContinueWatchingCardTextHeight
         ContinueWatchingSectionStyle.Wide -> layout.wideCardHeight
         ContinueWatchingSectionStyle.Poster -> layout.posterCardHeight + layout.posterTitleBlockHeight
     }
@@ -609,75 +613,15 @@ private fun PosterCardPreview() {
     }
 }
 
-private data class ContinueWatchingLandscapeCardMetrics(
-    val width: Dp,
-    val cornerRadius: Dp,
-    val contentPadding: Dp,
-    val textGap: Dp,
-    val badgeInset: Dp,
-    val badgeHorizontalPadding: Dp,
-    val badgeVerticalPadding: Dp,
-    val progressHorizontalPadding: Dp,
-    val progressBottomPadding: Dp,
-    val progressHeight: Dp,
-    val titleTextSize: TextUnit,
-    val metaTextSize: TextUnit,
-    val badgeTextSize: TextUnit,
-)
+private data class ContinueWatchingLandscapeCardMetrics(val width: Dp, val cornerRadius: Dp)
 
 private fun continueWatchingLandscapeCardMetrics(
     basePosterWidthDp: Int,
     cornerRadiusDp: Int,
-): ContinueWatchingLandscapeCardMetrics {
-    val width = continueWatchingLandscapeCardWidth(basePosterWidthDp)
-    return when {
-        basePosterWidthDp <= 108 -> ContinueWatchingLandscapeCardMetrics(
-            width = width,
-            cornerRadius = cornerRadiusDp.dp,
-            contentPadding = 8.dp,
-            textGap = 1.dp,
-            badgeInset = 6.dp,
-            badgeHorizontalPadding = 6.dp,
-            badgeVerticalPadding = 2.dp,
-            progressHorizontalPadding = 8.dp,
-            progressBottomPadding = 3.dp,
-            progressHeight = 3.dp,
-            titleTextSize = 12.sp,
-            metaTextSize = 9.sp,
-            badgeTextSize = 8.sp,
-        )
-        basePosterWidthDp <= 120 -> ContinueWatchingLandscapeCardMetrics(
-            width = width,
-            cornerRadius = cornerRadiusDp.dp,
-            contentPadding = 9.dp,
-            textGap = 1.dp,
-            badgeInset = 6.dp,
-            badgeHorizontalPadding = 7.dp,
-            badgeVerticalPadding = 3.dp,
-            progressHorizontalPadding = 8.dp,
-            progressBottomPadding = 3.dp,
-            progressHeight = 3.dp,
-            titleTextSize = 13.sp,
-            metaTextSize = 10.sp,
-            badgeTextSize = 9.sp,
-        )
-        else -> ContinueWatchingLandscapeCardMetrics(
-            width = width,
-            cornerRadius = cornerRadiusDp.dp,
-            contentPadding = 10.dp,
-            textGap = 2.dp,
-            badgeInset = 7.dp,
-            badgeHorizontalPadding = 7.dp,
-            badgeVerticalPadding = 3.dp,
-            progressHorizontalPadding = 9.dp,
-            progressBottomPadding = 4.dp,
-            progressHeight = 3.dp,
-            titleTextSize = 14.sp,
-            metaTextSize = 10.sp,
-            badgeTextSize = 10.sp,
-        )
-    }
-}
+) = ContinueWatchingLandscapeCardMetrics(
+    width = continueWatchingLandscapeCardWidth(basePosterWidthDp),
+    cornerRadius = maxOf(16, cornerRadiusDp).dp,
+)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -718,145 +662,99 @@ private fun ContinueWatchingCard(
     }
     val episodeTitle = localizedEpisodeTitle(item.episodeTitle, item.episodeNumber) ?: airDateText
     val badgeText = continueWatchingCardBadgeText(item = item, airDateText = airDateText)
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val badgeBackground = continueWatchingBadgeBackground(item)
+    val shape = RoundedCornerShape(cardMetrics.cornerRadius)
+    val look = MaterialTheme.wfLook
+    val inProgress = item.progressFraction > 0f
 
-    Box(
-        modifier = Modifier
-            .width(cardMetrics.width)
-            .aspectRatio(PosterLandscapeAspectRatio)
-            .clip(RoundedCornerShape(cardMetrics.cornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .nuvioCardDepth(
-                shape = RoundedCornerShape(cardMetrics.cornerRadius),
-                surface = NuvioCardDepthSurface.ContinueWatching,
-            )
-            .posterCardClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-                zoomImageUrl = imageUrl,
-                zoomCornerRadius = cardMetrics.cornerRadius,
-            ),
+    Column(
+        modifier = Modifier.width(cardMetrics.width),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
-        if (imageUrl != null) {
-            val cwFallbackUrl = item.fallbackUrlForArtwork(imageUrl)
-            val cwImageModel = continuewatchingImageModel(
-                imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
-                fallbackUrl = cwFallbackUrl,
-            )
-            AsyncImage(
-                model = cwImageModel,
-                contentDescription = item.title,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .continueWatchingSpoilerCover(shouldBlurArtwork, LocalLightMode.current)
-                    .drawWithContent {
-                        drawContent()
-
-                        val startY = size.height * 0.45f
-                        val gradient = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Transparent,
-                                0.60f to backgroundColor.copy(alpha = 0.70f),
-                                1.0f to backgroundColor.copy(alpha = 0.95f),
-                            ),
-                            startY = startY,
-                            endY = size.height,
-                        )
-
-                        drawRect(
-                            brush = gradient,
-                            topLeft = Offset(-2f, startY),
-                            size = Size(size.width + 4f, (size.height - startY) + 4f),
-                        )
-                    },
-                contentScale = ContentScale.Crop,
-            )
-        }
-        if (item.shufflePlayback) ShuffleBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
-        Column(
+        Box(
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(cardMetrics.contentPadding),
-            verticalArrangement = Arrangement.spacedBy(cardMetrics.textGap),
+                .fillMaxWidth()
+                .aspectRatio(PosterLandscapeAspectRatio)
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(look.posterBorderWidth, look.posterBorder, shape)
+                .nuvioCardDepth(shape = shape, surface = NuvioCardDepthSurface.ContinueWatching)
+                .posterCardClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                    zoomImageUrl = imageUrl,
+                    zoomCornerRadius = cardMetrics.cornerRadius,
+                ),
         ) {
-            if (episodeCode != null) {
-                Text(
-                    text = episodeCode,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = cardMetrics.metaTextSize,
-                        fontWeight = FontWeight.SemiBold,
+            if (imageUrl != null) {
+                AsyncImage(
+                    model = continuewatchingImageModel(
+                        imageUrl = cloudLibraryDisplayArtworkUrl(imageUrl),
+                        fallbackUrl = item.fallbackUrlForArtwork(imageUrl),
                     ),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    contentDescription = item.title,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .continueWatchingSpoilerCover(shouldBlurArtwork, LocalLightMode.current)
+                        .drawWithContent {
+                            drawContent()
+                            drawRect(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
+                                    startY = size.height * 0.5f,
+                                    endY = size.height,
+                                ),
+                                topLeft = Offset(0f, size.height * 0.5f),
+                            )
+                        },
+                    contentScale = ContentScale.Crop,
                 )
             }
+            if (item.shufflePlayback) ShuffleBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
+            // While something is half watched, the time left goes with the text below.
+            if (!inProgress) {
+                Text(
+                    text = badgeText,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(ContinueWatchingStatusBadgeShape)
+                        .background(continueWatchingBadgeBackground(item))
+                        .padding(horizontal = 7.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            } else {
+                WfProgress(
+                    fraction = item.progressFraction,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = 13.dp).fillMaxWidth(),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (look.light) Modifier.wfGlass(14.dp).padding(start = 12.dp, end = 12.dp, top = 3.dp, bottom = 7.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             Text(
                 text = item.title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = cardMetrics.titleTextSize,
-                    fontWeight = FontWeight.SemiBold,
-                ),
+                fontSize = 16.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (episodeTitle != null) {
-                Text(
-                    text = episodeTitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = cardMetrics.metaTextSize,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(cardMetrics.badgeInset)
-                .clip(ContinueWatchingStatusBadgeShape)
-                .background(badgeBackground)
-                .padding(
-                    horizontal = cardMetrics.badgeHorizontalPadding,
-                    vertical = cardMetrics.badgeVerticalPadding,
-                ),
-        ) {
             Text(
-                text = badgeText,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = cardMetrics.badgeTextSize,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                color = Color.White,
+                text = listOfNotNull(episodeCode, if (inProgress) badgeText else episodeTitle).joinToString(" • ")
+                    .ifBlank { stringResource(Res.string.media_movie) },
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                color = MaterialTheme.nuvio.colors.textSecondary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (item.progressFraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(
-                        horizontal = cardMetrics.progressHorizontalPadding,
-                        vertical = cardMetrics.progressBottomPadding,
-                    )
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(999.dp))
-                    .height(cardMetrics.progressHeight)
-                    .background(Color.Black.copy(alpha = 0.30f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(item.progressFraction.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            }
         }
     }
 }
@@ -1202,7 +1100,7 @@ private fun ArtworkPanel(
 private fun continueWatchingBadgeBackground(item: ContinueWatchingItem): Color = when {
     item.isNewSeasonRelease -> ContinueWatchingNewSeasonBadgeColor
     item.isReleaseAlert -> ContinueWatchingNewEpisodeBadgeColor
-    else -> MaterialTheme.colorScheme.background.copy(alpha = 0.80f)
+    else -> Color.Black.copy(alpha = 0.72f)
 }
 
 @Composable

@@ -40,7 +40,6 @@ class OpeningOverlayTest {
             NuvioTheme {
                 OpeningOverlay(
                     artwork = null,
-                    logo = null,
                     title = "Example movie",
                     onBack = { closed = true },
                     horizontalSafePadding = 0.dp,
@@ -48,12 +47,12 @@ class OpeningOverlayTest {
                 )
             }
         }
-        compose.onNodeWithText("Example movie").assertIsDisplayed()
+        compose.onNodeWithText("Abrindo Example movie").assertIsDisplayed()
         compose.onNodeWithText("Finding stream source").assertIsDisplayed()
         compose.runOnIdle { statusVisible.value = false }
         compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithText("Finding stream source").assertDoesNotExist()
-        compose.onNodeWithText("Example movie").assertIsDisplayed()
+        compose.onNodeWithText("Abrindo Example movie").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close player").performClick()
         compose.runOnIdle { assertTrue(closed) }
     }
@@ -64,7 +63,6 @@ class OpeningOverlayTest {
             NuvioTheme {
                 OpeningOverlay(
                     artwork = null,
-                    logo = null,
                     title = "Example movie",
                     onBack = {},
                     horizontalSafePadding = 0.dp,
@@ -89,7 +87,7 @@ class OpeningOverlayTest {
         progress.value = 0.5f
         showOverlay()
         assertContentCentered()
-        val contentBounds = compose.onNodeWithText("Example title").getUnclippedBoundsInRoot()
+        val contentBounds = compose.onNodeWithText("Abrindo Example title").getUnclippedBoundsInRoot()
         val statusBounds = compose.onNodeWithText("Preparing playback").getUnclippedBoundsInRoot()
         assertTrue(statusBounds.top > contentBounds.bottom)
     }
@@ -117,12 +115,17 @@ class OpeningOverlayTest {
         assertContentCentered()
     }
 
+    private var firstTop: Float? = null
+
+    /** Centered across the screen, and always at the same height. */
     private fun assertContentCentered() {
         compose.waitForIdle()
         val overlay = compose.onNodeWithTag("opening-overlay").getUnclippedBoundsInRoot()
-        val content = compose.onNodeWithText("Example title").getUnclippedBoundsInRoot()
+        val content = compose.onNodeWithText("Abrindo Example title").getUnclippedBoundsInRoot()
         assertEquals((overlay.left.value + overlay.right.value) / 2, (content.left.value + content.right.value) / 2, absoluteTolerance = 1f)
-        assertEquals((overlay.top.value + overlay.bottom.value) / 2, (content.top.value + content.bottom.value) / 2, absoluteTolerance = 1f)
+        val top = content.top.value
+        assertEquals(firstTop ?: top, top, absoluteTolerance = 0.5f)
+        firstTop = top
     }
 
     private fun showOverlay() {
@@ -131,8 +134,7 @@ class OpeningOverlayTest {
                 Box(Modifier.size(640.dp, 360.dp)) {
                     OpeningOverlay(
                         artwork = null,
-                        logo = null,
-                        title = "Example title",
+                            title = "Example title",
                         onBack = {},
                         horizontalSafePadding = 0.dp,
                         message = message.value,

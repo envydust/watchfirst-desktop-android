@@ -2551,7 +2551,7 @@
     <string name="settings_playback_page_buffer_description">Memory, buffering, and disk cache</string>
     <string name="settings_playback_page_p2p">P2P streaming</string>
     <string name="settings_playback_page_p2p_description">Torrent playback, profile, and cache</string>
-    <string name="settings_appearance_description">App icon and language</string>
+    <string name="settings_appearance_description">Themes, app icon and language</string>
     <string name="settings_appearance_title">Appearance</string>
     <string name="subtitle_appearance">Appearance</string>
     <string name="subtitle_preview">Preview</string>
@@ -2574,4 +2574,9 @@
     <string name="subtitle_shadow_opacity">Shadow opacity</string>
     <string name="subtitle_shadow_size">Shadow size</string>
     <string name="subtitle_reset_appearance">Reset appearance</string>
+    <string name="theme_neon">Neon</string>
+    <string name="theme_cinema">Cinema</string>
+    <string name="theme_preto_puro">Pure black</string>
+    <string name="theme_verde_ouro">Green and gold</string>
+    <string name="theme_frutiger_aero">Frutiger Aero</string>
 </resources>

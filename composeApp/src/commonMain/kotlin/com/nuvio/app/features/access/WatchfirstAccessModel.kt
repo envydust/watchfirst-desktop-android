@@ -51,8 +51,15 @@ sealed interface WatchfirstGate {
 internal const val WATCHFIRST_WHATSAPP = "https://wa.me/5513996115219"
 
 /** Opens the owner's WhatsApp with the renewal message already written; the e-mail is how the request is found in the panel. */
-internal fun watchfirstRenewalLink(whatsapp: String, email: String): String {
-    val message = "Olá! Pedi a renovação do meu acesso WATCHFIRST." + if (email.isBlank()) "" else "\nMeu e-mail: " + email.trim()
+internal fun watchfirstRenewalLink(whatsapp: String, email: String): String =
+    whatsappLink(whatsapp, "Olá! Pedi a renovação do meu acesso WATCHFIRST.", email)
+
+/** Someone on the Básico plan asking for the MAX plan. */
+internal fun watchfirstMaxLink(whatsapp: String, email: String): String =
+    whatsappLink(whatsapp, "Olá! Quero mudar para o plano MAX da WATCHFIRST.", email)
+
+private fun whatsappLink(whatsapp: String, greeting: String, email: String): String {
+    val message = greeting + if (email.isBlank()) "" else "\nMeu e-mail: " + email.trim()
     val text = message.encodeToByteArray().joinToString("") { byte ->
         val code = byte.toInt() and 0xFF
         val char = code.toChar()

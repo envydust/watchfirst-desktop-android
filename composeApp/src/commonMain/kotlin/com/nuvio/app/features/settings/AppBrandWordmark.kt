@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.features.membership.watchfirstThemes
+import com.nuvio.app.core.ui.watchfirst.WfWordmark
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +32,11 @@ internal fun AppBrandWordmark(
     contentDescription: String? = null,
     icon: AppIconOption? = null,
 ) {
+    // The complete themes draw the brand in their own colours.
+    if (icon == null && MaterialTheme.appTheme in watchfirstThemes) {
+        WfWordmark(modifier, contentDescription)
+        return
+    }
     val resource = rememberAppBrandWordmarkResource(icon)
     val environment = rememberResourceEnvironment()
     val bitmap by produceState(AppBrandWordmarkCache[resource], resource, environment) {

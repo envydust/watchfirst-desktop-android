@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.core.ui.nuvio
+import com.nuvio.app.core.ui.watchfirst.wfLook
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -90,6 +91,7 @@ internal fun ProfilePopupContent(
     val items: List<NuvioProfile?> = if (profiles.size < MAX_PROFILES) profiles + listOf(null) else profiles
     // Light mode: a solid panel instead of the blur.
     val panelHazeState = if (LocalLightMode.current) null else hazeState
+    val panelTint = if (MaterialTheme.wfLook.light) tokens.colors.surfaceCard else Color(0xFF1C1C1E)
     BoxWithConstraints(modifier.widthIn(max = 336.dp)) {
         val availableWidth = (maxWidth - 32.dp).coerceAtLeast(0.dp)
         val preferredColumns = if (items.size == 4) 2 else items.size.coerceAtMost(3)
@@ -115,13 +117,13 @@ internal fun ProfilePopupContent(
                         if (panelHazeState != null) {
                             Modifier.hazeEffect(panelHazeState) {
                                 blurRadius = 24.dp
-                                backgroundColor = Color(0xFF1C1C1E)
-                                tints = listOf(HazeTint(Color(0xFF1C1C1E).copy(alpha = 0.55f)))
-                                fallbackTint = HazeTint(Color(0xFF1C1C1E).copy(alpha = 0.94f))
+                                backgroundColor = panelTint
+                                tints = listOf(HazeTint(panelTint.copy(alpha = 0.55f)))
+                                fallbackTint = HazeTint(panelTint.copy(alpha = 0.94f))
                                 noiseFactor = 0f
                             }
                         } else {
-                            Modifier.background(tokens.colors.background)
+                            Modifier.background(if (MaterialTheme.wfLook.light) tokens.colors.surfaceCard else tokens.colors.background)
                         },
                     )
                     .border(0.5.dp, tokens.colors.borderDefault, shape)

@@ -1,5 +1,6 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.features.membership.watchfirstThemes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -65,7 +66,8 @@ internal fun AppearanceThemePicker(
     val profileId = profileState.activeProfile?.profileIndex
     val gradientEnabled = memberAccess.tier != null
     var showEditor by rememberSaveable(profileId, gradientEnabled) { mutableStateOf(false) }
-    val themes = availableAppThemes(memberAccess.entitlements)
+    // The complete themes have their own covers above; here only the plain colours.
+    val themes = availableAppThemes(memberAccess.entitlements, max = true) - watchfirstThemes.toSet() - AppTheme.WHITE
     val themeSpacing = if (isTablet) NuvioTokens.Space.s16 else NuvioTokens.Space.s12
     BoxWithConstraints(
         modifier = Modifier

@@ -1,5 +1,10 @@
 package com.nuvio.app.features.access
 
+import com.nuvio.app.core.ui.watchfirst.WfProgress
+import com.nuvio.app.core.ui.watchfirst.WfSlantShape
+import com.nuvio.app.core.ui.watchfirst.wfButtonSurface
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import com.nuvio.app.core.ui.LocalThemePalette
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -39,6 +44,7 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -84,17 +90,19 @@ import org.jetbrains.compose.resources.painterResource
 
 private val Ground = Color(0xFF080C10)
 private val PanelBg = Color(0xFF0F181F)
-private val Raised = Color(0xFF142028)
-private val Line = Color(0x24FFFFFF)
+private val Slanted = WfSlantShape()
+private val Raised: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFFD9EEFA) else Color(0xFF142028)
+private val Line: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF9CCBE6) else Color(0x24FFFFFF)
 private val Green = Color(0xFF39FF14)
-private val GreenSoft = Color(0xFFB8F5A8)
+private val GreenSoft: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF2B6B12) else Color(0xFFB8F5A8)
 private val Ink = Color(0xFF071108)
-private val TextMain = Color(0xFFF2F6F4)
-private val Muted = Color(0xFF9BAAB7)
-private val Dim = Color(0xFF8493A0)
-private val ErrorText = Color(0xFFFF9AA9)
-private val Amber = Color(0xFFFFC857)
-private val AmberText = Color(0xFFFFDF9C)
+private val TextMain: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF06304D) else Color(0xFFF2F6F4)
+private val Muted: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF214F6A) else Color(0xFF9BAAB7)
+private val Dim: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF214F6A) else Color(0xFF8493A0)
+private val ErrorText: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFFA3172B) else Color(0xFFFF9AA9)
+private val Amber: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF8A5200) else Color(0xFFFFC857)
+private val AmberText: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFF5E3A00) else Color(0xFFFFDF9C)
+private val AmberPanel: Color @Composable get() = if (LocalThemePalette.current.light) Color(0xFFFFF4DA) else Color(0xFF211C10)
 private val Rounded = RoundedCornerShape(12.dp)
 
 class WatchfirstGateActions(
@@ -398,7 +406,7 @@ fun WatchfirstReminderCard(access: WatchfirstAccessInfo, email: String, onRenew:
         modifier = modifier
             .widthIn(max = 480.dp)
             .fillMaxWidth()
-            .background(Color(0xFF211C10), RoundedCornerShape(16.dp))
+            .background(AmberPanel, RoundedCornerShape(16.dp))
             .border(BorderStroke(1.dp, Color(0x59FFC857)), RoundedCornerShape(16.dp))
             .padding(16.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -430,8 +438,9 @@ fun WatchfirstReminderCard(access: WatchfirstAccessInfo, email: String, onRenew:
                         }
                     }
                 },
-                shape = RoundedCornerShape(10.dp),
+                shape = Slanted,
                 colors = primaryColors(),
+                modifier = Modifier.wfButtonSurface(MaterialTheme.wfLook, primary = true, enabled = !busy),
             ) { Text(if (busy) "Enviando…" else "Pedir renovação", fontWeight = FontWeight.SemiBold) }
         }
     }
@@ -460,13 +469,7 @@ fun WatchfirstAccountCard(plan: String, access: WatchfirstAccessInfo?, email: St
             Spacer(Modifier.height(12.dp))
             val total = (end - access.startedAt).coerceAtLeast(1)
             val left = ((end - now).toFloat() / total).coerceIn(0f, 1f)
-            Box(
-                Modifier.fillMaxWidth().height(8.dp).drawBehind {
-                    val r = CornerRadius(size.height / 2)
-                    drawRoundRect(Color(0x14FFFFFF), cornerRadius = r)
-                    if (left > 0f) drawRoundRect(if (days <= 7) Amber else Green, size = Size((size.width * left).coerceAtLeast(size.height), size.height), cornerRadius = r)
-                },
-            )
+            WfProgress(left, Modifier.fillMaxWidth(), 8.dp, if (LocalThemePalette.current.light) Color(0x2606304D) else Color(0x14FFFFFF), if (days <= 7) listOf(Amber, Amber) else null)
             Spacer(Modifier.height(8.dp))
             Text("Termina em " + watchfirstDate(end), color = Muted, fontSize = 14.sp)
             Spacer(Modifier.height(16.dp))
@@ -554,15 +557,21 @@ private fun Sweep() {
 
 @Composable
 private fun primaryColors() = ButtonDefaults.buttonColors(
-    containerColor = Green,
-    contentColor = Ink,
-    disabledContainerColor = Green.copy(alpha = 0.32f),
-    disabledContentColor = Ink.copy(alpha = 0.7f),
+    containerColor = Color.Transparent,
+    contentColor = MaterialTheme.wfLook.onButton,
+    disabledContainerColor = Color.Transparent,
+    disabledContentColor = MaterialTheme.wfLook.onButton,
 )
 
 @Composable
 private fun Primary(text: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, shape = Rounded, colors = primaryColors(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = Slanted,
+        colors = primaryColors(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).wfButtonSurface(MaterialTheme.wfLook, primary = true, enabled = enabled),
+    ) {
         Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp)
     }
 }
@@ -571,7 +580,7 @@ private fun Primary(text: String, enabled: Boolean = true, onClick: () -> Unit) 
 private fun Secondary(text: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        shape = Rounded,
+        shape = Slanted,
         border = BorderStroke(1.dp, Line),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Raised, contentColor = TextMain),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

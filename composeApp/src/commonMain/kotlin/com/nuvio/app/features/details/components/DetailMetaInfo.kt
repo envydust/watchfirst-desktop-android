@@ -1,5 +1,8 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.watchfirst.wfLook
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -248,7 +251,7 @@ internal fun RatingsRow(
                 Text(
                     text = visuals.format(rating.value),
                     style = ratingTextStyle,
-                    color = visuals.valueColor,
+                    color = if (MaterialTheme.wfLook.light) lerp(visuals.valueColor, Color.Black, 0.48f) else visuals.valueColor,
                 )
             }
         }
@@ -337,7 +340,11 @@ private fun MetaBadgeText(
     )
 }
 
-internal val ImdbYellow = Color(0xFFF5C518)
+/** Yellow over dark; the bright theme needs a deeper gold to stay readable. */
+internal val ImdbYellow: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = if (MaterialTheme.wfLook.light) Color(0xFF805300) else Color(0xFFF5C518)
 
 private data class RatingVisuals(
     val source: String,

@@ -1,5 +1,9 @@
 package com.nuvio.app.core.ui.glass
 
+import com.nuvio.app.core.ui.FloatingBarCorner
+import com.nuvio.app.core.ui.nuvio
+import androidx.compose.material3.MaterialTheme
+import com.nuvio.app.core.ui.watchfirst.wfLook
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -24,20 +28,20 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 
-private val GlassSurfaceColor = Color(0xFF1C1C1E)
-
 @Composable
 internal fun GlassBarSurface(hazeState: HazeState?, modifier: Modifier = Modifier, glowStrength: Float = 1f) {
+    val light = MaterialTheme.wfLook.light
+    val surface = MaterialTheme.nuvio.colors.surfaceCard
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && hazeState?.blurEnabled == true && glowStrength > 0f) {
-        RefractedGlassBar(hazeState, modifier, glowStrength)
+        RefractedGlassBar(hazeState, modifier, glowStrength, surface, if (light) 0.72f else 0.55f)
     } else {
         Box(
             modifier
-                .then(if (hazeState != null) Modifier.barBackdrop(hazeState) else Modifier)
+                .then(if (hazeState != null) Modifier.barBackdrop(hazeState, surface) else Modifier)
                 .drawWithCache {
-                    val fill = GlassSurfaceColor.copy(alpha = if (hazeState != null) 0.55f else 0.82f)
+                    val fill = surface.copy(alpha = if (hazeState != null) (if (light) 0.72f else 0.55f) else 0.94f)
                     val edge = Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.27f), Color.White.copy(alpha = 0.02f)),
+                        listOf(Color.White.copy(alpha = if (light) 1f else 0.27f), Color.White.copy(alpha = if (light) 0.5f else 0.02f)),
                     )
                     val width = 0.75.dp.toPx()
                     onDrawBehind {
@@ -46,7 +50,7 @@ internal fun GlassBarSurface(hazeState: HazeState?, modifier: Modifier = Modifie
                             brush = edge,
                             topLeft = Offset(width / 2, width / 2),
                             size = Size(size.width - width, size.height - width),
-                            cornerRadius = CornerRadius((size.height - width) / 2),
+                            cornerRadius = CornerRadius(minOf(FloatingBarCorner.toPx(), size.height / 2) - width / 2),
                             style = Stroke(width),
                             alpha = glowStrength,
                         )
@@ -58,7 +62,7 @@ internal fun GlassBarSurface(hazeState: HazeState?, modifier: Modifier = Modifie
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 @Composable
-private fun RefractedGlassBar(hazeState: HazeState, modifier: Modifier, glowStrength: Float) {
+private fun RefractedGlassBar(hazeState: HazeState, modifier: Modifier, glowStrength: Float, surface: Color, cover: Float) {
     val shader = remember { RuntimeShader(GlassBarShader) }
     Box(
         modifier
@@ -74,15 +78,18 @@ private fun RefractedGlassBar(hazeState: HazeState, modifier: Modifier, glowStre
                 shader.setFloatUniform("density", density)
                 shader.setFloatUniform("outset", 24.dp.roundToPx().toFloat())
                 shader.setFloatUniform("glowStrength", glowStrength)
+                shader.setFloatUniform("corner", FloatingBarCorner.toPx())
+                shader.setFloatUniform("cover", cover)
+                shader.setFloatUniform("glass", surface.red, surface.green, surface.blue)
                 renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "backdrop").asComposeRenderEffect()
             }
-            .barBackdrop(hazeState),
+            .barBackdrop(hazeState, surface),
     )
 }
 
-private fun Modifier.barBackdrop(hazeState: HazeState): Modifier = hazeEffect(state = hazeState) {
+private fun Modifier.barBackdrop(hazeState: HazeState, surface: Color): Modifier = hazeEffect(state = hazeState) {
     blurRadius = 24.dp
-    backgroundColor = GlassSurfaceColor
+    backgroundColor = surface
     tints = listOf(HazeTint(Color.Transparent))
     noiseFactor = 0f
 }

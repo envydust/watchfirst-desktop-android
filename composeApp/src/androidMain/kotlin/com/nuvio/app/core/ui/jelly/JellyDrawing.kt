@@ -1,5 +1,7 @@
 package com.nuvio.app.core.ui.jelly
 
+import com.nuvio.app.core.ui.watchfirst.wfSkew
+import com.nuvio.app.core.ui.watchfirst.WF_SLANT
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -35,17 +37,20 @@ internal fun DrawScope.jellyPillPath(frame: JellyFrame, count: Int): Path {
     val centerX = inset + (frame.position + 0.5f) * tabWidth
     val halfWidth = tabWidth * frame.pillScaleX / 2
     val halfHeight = itemHeight * frame.pillScaleY / 2
-    val radius = min(tabWidth, itemHeight) / 2
+    val radius = min(17.dp.toPx(), min(tabWidth, itemHeight) / 2)
+    // Leans like the WF stroke; the width gives back what the lean takes.
+    val lean = 2 * halfHeight * WF_SLANT
     return Path().apply {
         addRoundRect(
             RoundRect(
-                left = centerX - halfWidth,
+                left = centerX - halfWidth + lean / 2,
                 top = size.height / 2 - halfHeight,
-                right = centerX + halfWidth,
+                right = centerX + halfWidth - lean / 2,
                 bottom = size.height / 2 + halfHeight,
                 cornerRadius = CornerRadius(radius * frame.pillScaleX, radius * frame.pillScaleY),
             ),
         )
+        transform(wfSkew(WF_SLANT, this@jellyPillPath.size.height / 2))
     }
 }
 

@@ -1,5 +1,7 @@
 package com.nuvio.app
 
+import androidx.compose.ui.Modifier
+import com.nuvio.app.core.ui.watchfirst.wfWipeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.nuvio.app.features.player.OpeningOverlay
@@ -36,10 +38,10 @@ internal fun StreamLoadingScreen(
     }
     OpeningOverlay(
         artwork = launch.background ?: launch.poster,
-        logo = launch.logo,
         title = launch.title,
         onBack = onBack,
         horizontalSafePadding = 0.dp,
+        modifier = Modifier.wfWipeIn(),
         message = message,
     )
 }

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.collection
 
+import androidx.compose.ui.graphics.Color
+import com.nuvio.app.core.ui.watchfirst.wfScreenBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Arrangement
@@ -133,7 +135,7 @@ fun FolderDetailScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .wfScreenBackground(),
     ) {
         if (coverImageUrl != null && heroHeight > 0.dp) {
             FolderCoverImage(
@@ -239,7 +241,7 @@ private fun TabbedGridContent(
                     selectedTabIndex = uiState.selectedTabIndex,
                     modifier = Modifier.fillMaxWidth(),
                     edgePadding = 16.dp,
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = Color.Transparent,
                     contentColor = MaterialTheme.colorScheme.onBackground,
                     divider = {},
                 ) {

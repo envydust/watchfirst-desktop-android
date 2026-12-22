@@ -1,5 +1,6 @@
 package com.nuvio.app.core.ui
 
+import com.nuvio.app.core.ui.watchfirst.WfSlantShape
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -370,16 +371,16 @@ internal fun defaultNuvioThemeTokens(
     amoled: Boolean,
     colorScheme: ColorScheme?,
 ): NuvioThemeTokens {
-    val background = if (amoled) Color.Black else palette.background
-    val textPrimary = Color(0xFFF5F7F8)
-    val textSecondary = Color(0xFFB8BEC5)
-    val textMuted = Color(0xFF969CA3)
+    val background = if (amoled && !palette.light) Color.Black else palette.background
+    val textPrimary = palette.textPrimary
+    val textSecondary = palette.textSecondary
+    val textMuted = palette.textMuted
     val surface = palette.backgroundElevated
     val surfaceCard = palette.backgroundCard
     val accent = palette.secondary
     val accentStrong = palette.secondaryVariant
-    val borderSubtle = Color.White.copy(alpha = 0.065f)
-    val borderDefault = Color(0xFF2C3843)
+    val borderSubtle = palette.veil.copy(alpha = if (palette.light) 0.12f else 0.065f)
+    val borderDefault = palette.borderDefault
     val overlayScrim = Color.Black.copy(alpha = NuvioTokens.Opacity.overlayMedium)
 
     return NuvioThemeTokens(
@@ -397,7 +398,7 @@ internal fun defaultNuvioThemeTokens(
             textSecondary = textSecondary,
             textMuted = textMuted,
             textDisabled = textMuted.copy(alpha = NuvioTokens.Opacity.disabled),
-            textInverse = Color(0xFF111111),
+            textInverse = if (palette.light) Color.White else Color(0xFF111111),
             accent = accent,
             accentStrong = accentStrong,
             onAccent = palette.onSecondary,
@@ -405,21 +406,21 @@ internal fun defaultNuvioThemeTokens(
             focusBackground = palette.focusBackground,
             borderSubtle = borderSubtle,
             borderDefault = borderDefault,
-            borderStrong = Color(0xFF3A4040),
+            borderStrong = if (palette.light) Color(0xFF6FA9C8) else Color(0xFF3A4040),
             borderFocus = palette.focusRing,
             borderSelected = accent.copy(alpha = NuvioTokens.Opacity.strong),
-            success = Color(0xFF66BB6A),
-            warning = Color(0xFFFFC857),
+            success = if (palette.light) Color(0xFF1F7A2E) else Color(0xFF66BB6A),
+            warning = if (palette.light) Color(0xFF8A5200) else Color(0xFFFFC857),
             danger = colorScheme?.error ?: Color(0xFFE36A8A),
-            info = Color(0xFF42A5F5),
+            info = if (palette.light) Color(0xFF0A5F9E) else Color(0xFF42A5F5),
             neutral = textMuted,
             overlayScrim = overlayScrim,
-            overlayHover = Color.White.copy(alpha = NuvioTokens.Opacity.hover),
-            overlayPressed = Color.White.copy(alpha = NuvioTokens.Opacity.pressed),
-            overlaySelected = Color.White.copy(alpha = NuvioTokens.Opacity.selected),
+            overlayHover = palette.veil.copy(alpha = NuvioTokens.Opacity.hover),
+            overlayPressed = palette.veil.copy(alpha = NuvioTokens.Opacity.pressed),
+            overlaySelected = palette.veil.copy(alpha = NuvioTokens.Opacity.selected),
             overlayDisabled = Color.Black.copy(alpha = NuvioTokens.Opacity.disabled),
-            shimmer = Color.White.copy(alpha = 0.10f),
-            skeleton = Color.White.copy(alpha = 0.06f),
+            shimmer = palette.veil.copy(alpha = 0.10f),
+            skeleton = palette.veil.copy(alpha = 0.06f),
             playerControlsBackground = Color.Black.copy(alpha = 0.72f),
             playerControlsForeground = Color.White,
             playerTimelineTrack = Color.White.copy(alpha = 0.30f),
@@ -447,7 +448,7 @@ internal fun defaultNuvioThemeTokens(
             compactCard = RoundedCornerShape(NuvioTokens.Radius.compactCard),
             sheet = RoundedCornerShape(NuvioTokens.Radius.sheet),
             dialog = RoundedCornerShape(NuvioTokens.Radius.dialog),
-            button = RoundedCornerShape(NuvioTokens.Radius.button),
+            button = WfSlantShape(),
             chip = RoundedCornerShape(NuvioTokens.Radius.chip),
             poster = RoundedCornerShape(NuvioTokens.Radius.poster),
             avatar = RoundedCornerShape(NuvioTokens.Radius.avatar),
