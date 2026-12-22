@@ -7,11 +7,13 @@ import com.nuvio.app.features.plugins.PluginRepository
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
+import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -132,9 +134,13 @@ object WatchfirstAccess {
     /** How often the open app re-reads the member's plan and addons: every minute, like the PC app. */
     const val CHECK_INTERVAL_MS = 60_000L
 
-    /** The wait until the next check: a minute, or less when the access ends before that. */
+    private const val RETRY_INTERVAL_MS = 15_000L
+    private var lastCheckFailed = false
+
+    /** The wait until the next check: a minute, or less after a failed one or when the access ends before that. */
     fun nextCheckMs(now: Long): Long {
         if (!_state.value.granted) return CHECK_INTERVAL_MS
+        if (lastCheckFailed) return RETRY_INTERVAL_MS
         val end = _state.value.access?.expiresAt ?: return CHECK_INTERVAL_MS
         return (end - now + 1_500).coerceIn(2_000, CHECK_INTERVAL_MS)
     }
@@ -318,17 +324,13 @@ object WatchfirstAccess {
     private suspend fun verifySilently() {
         val token = WatchfirstAccessStorage.loadToken() ?: return
         try {
-            val data = try {
-                call(HttpMethod.Get, "/api/session", token = token)
-            } catch (offline: WatchfirstAccessException) {
-                // The shared client does not repeat a request sent over a connection that had already closed.
-                delay(1_500)
-                call(HttpMethod.Get, "/api/session", token = token)
-            }
+            val data = call(HttpMethod.Get, "/api/session", token = token)
+            lastCheckFailed = false
             if (WatchfirstAccessStorage.loadToken() == token) apply(data)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: HttpFailure) {
+            lastCheckFailed = failure.status >= 500
             // Only the service saying the session is over locks the app; network trouble keeps access.
             if (failure.status != 401 && failure.status != 403) return
             // A slow answer about a session that was already replaced on this device says nothing about the new one.
@@ -340,6 +342,7 @@ object WatchfirstAccess {
                 lockLocally(WatchfirstGate.Form(failure.message))
             }
         } catch (failure: Exception) {
+            lastCheckFailed = true
             log.w(failure) { "Access check failed; keeping the current session" }
         }
     }
@@ -405,18 +408,30 @@ object WatchfirstAccess {
         body: JsonObject? = null,
         token: String? = null,
     ): JsonObject {
-        val response = try {
-            client.request(WATCHFIRST_ORIGIN + path) {
-                this.method = method
-                header(HttpHeaders.Accept, "application/json")
-                if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
-                if (body != null) setBody(TextContent(body.toString(), ContentType.Application.Json))
+        // The shared client does not repeat a request sent over a kept connection that had already closed, and there may
+        // be more than one of those. Every request here can be repeated safely; a slow failure is the network itself.
+        var attempt = 0
+        var answer: HttpResponse? = null
+        while (answer == null) {
+            val started = TimeSource.Monotonic.markNow()
+            answer = try {
+                client.request(WATCHFIRST_ORIGIN + path) {
+                    this.method = method
+                    header(HttpHeaders.Accept, "application/json")
+                    if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
+                    if (body != null) setBody(TextContent(body.toString(), ContentType.Application.Json))
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                if (++attempt > 3 || started.elapsedNow().inWholeMilliseconds > 3_000) {
+                    throw WatchfirstAccessException("Sem conexão com o WATCHFIRST. Verifique a internet e tente de novo.")
+                }
+                delay(attempt * 300L)
+                null
             }
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (failure: Exception) {
-            throw WatchfirstAccessException("Sem conexão com o WATCHFIRST. Verifique a internet e tente de novo.")
         }
+        val response = answer
         val text = response.bodyAsText()
         val data = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull()
         val status = response.status.value
