@@ -38,10 +38,15 @@ import kotlinx.serialization.json.put
 /** Same service and origin the WATCHFIRST Windows app uses. */
 internal const val WATCHFIRST_ORIGIN = "https://membros.watchfirst.com.br"
 
+private const val NO_ANSWER = "O serviço de acesso não respondeu. Tente novamente."
 private const val LIFETIME = 253402300799000L
 private const val KEY_PLAN = "plan"
 private const val KEY_LIVE_ADDONS = "live_addons"
+private const val KEY_REQUEST = "request"
+private const val KEY_STOPPED = "stopped"
+private const val KEY_REMINDER = "reminder"
 private const val KEY_FAVORITE_CHANNELS = "favorite_channels"
+private val TOKEN_FORMAT = Regex("[a-f0-9]{48}")
 private val GATEWAY_URL = Regex("^https://[a-z0-9-]+\\.watchfirst\\.com\\.br/gateway/")
 
 data class WatchfirstMember(
@@ -65,8 +70,12 @@ data class WatchfirstAccessState(
     val granted: Boolean,
     val member: WatchfirstMember? = null,
     val addons: List<WatchfirstAddon> = emptyList(),
-    /** Shown on the login screen after the service ends the session (blocked, expired, removed). */
-    val notice: String? = null,
+    /** What the entry screen shows while [granted] is false. */
+    val gate: WatchfirstGate = WatchfirstGate.Form(),
+    /** Plan end, devices and renewal; null until the service answers. */
+    val access: WatchfirstAccessInfo? = null,
+    /** The 7, 2 or 1 day warning to show now, or null. */
+    val reminder: String? = null,
     /** Last known plan ("basic" or "max"), kept on the device so the app knows it before the first check. */
     val plan: String = "",
     /** Gateway URLs of the addons the administrator marked as live TV (MAX plan only). */
@@ -84,9 +93,9 @@ internal fun watchfirstAddonUrlKey(url: String): String =
 class WatchfirstAccessException(message: String) : Exception(message)
 
 /**
- * WATCHFIRST access for the mobile app. Mirrors the Windows app: the person types name and e-mail,
- * then the single-use code generated on the member site (or an access code from the owner). The
- * service returns a session token; the member's addons arrive as gateway URLs bound to that token.
+ * WATCHFIRST access for the mobile app. The person asks for access with name and e-mail and waits; only the
+ * owner lets this device in, choosing plan, time and number of devices. The service then returns a session
+ * token; the member's addons arrive as gateway URLs bound to that token.
  */
 object WatchfirstAccess {
     private val log = Logger.withTag("WatchfirstAccess")
@@ -96,7 +105,8 @@ object WatchfirstAccess {
 
     private val _state = MutableStateFlow(
         WatchfirstAccessState(
-            granted = WatchfirstAccessStorage.loadToken() != null,
+            granted = WatchfirstAccessStorage.loadToken() != null && WatchfirstAccessStorage.loadValue(KEY_STOPPED) == null,
+            gate = initialGate(),
             plan = WatchfirstAccessStorage.loadValue(KEY_PLAN).orEmpty(),
             liveAddonUrls = WatchfirstAccessStorage.loadValue(KEY_LIVE_ADDONS).toLineSet(),
         ),
@@ -121,49 +131,146 @@ object WatchfirstAccess {
     /** How often the open app re-reads the member's plan and addons: every minute, like the PC app. */
     const val CHECK_INTERVAL_MS = 60_000L
 
+    /** The wait until the next check: a minute, or less when the access ends before that. */
+    fun nextCheckMs(now: Long): Long {
+        if (!_state.value.granted) return CHECK_INTERVAL_MS
+        val end = _state.value.access?.expiresAt ?: return CHECK_INTERVAL_MS
+        return (end - now + 1_500).coerceIn(2_000, CHECK_INTERVAL_MS)
+    }
+
     /** Checks the stored session now: refreshes plan and addons, or locks when the service ended it. */
     suspend fun refreshNow() {
         if (WatchfirstAccessStorage.loadToken() != null) verifySilently()
     }
 
-    /** Connects with the code from the member site (WF-XXXX-XXXX) or an owner-issued access code. */
-    suspend fun connect(name: String, email: String, rawCode: String) {
+    private fun initialGate(): WatchfirstGate {
+        val stopped = WatchfirstAccessStorage.loadValue(KEY_STOPPED)
+        if (stopped != null && WatchfirstAccessStorage.loadToken() != null) return WatchfirstGate.Stopped(stopped)
+        return loadRequest()?.let { WatchfirstGate.Waiting(it) } ?: WatchfirstGate.Form()
+    }
+
+    /** Sends the request to the owner. The answer arrives through [pollRequest]. */
+    suspend fun request(name: String, email: String) {
         val cleanName = name.trim()
         val cleanEmail = email.trim().lowercase()
-        val code = rawCode.trim().uppercase()
         WatchfirstAccessStorage.saveIdentity(cleanName, cleanEmail)
-        val accessCode = Regex("^WF-?([A-F0-9]{48})$").matchEntire(code)
-        if (accessCode != null) {
-            val data = call(
-                method = HttpMethod.Post,
-                path = "/api/session",
-                body = buildJsonObject {
-                    put("code", "WF-" + accessCode.groupValues[1])
-                    put("deviceId", deviceId())
-                    put("deviceName", "WATCHFIRST Android")
-                },
-            )
-            val token = data.string("token")
-            if (!token.matches(Regex("[a-f0-9]{48}"))) throw WatchfirstAccessException("O serviço de acesso não respondeu. Tente novamente.")
-            WatchfirstAccessStorage.saveToken(token)
-            apply(data)
-            return
-        }
         val data = call(
             method = HttpMethod.Post,
-            path = "/api/approval/link",
+            path = "/api/approval/request",
             body = buildJsonObject {
-                put("code", code)
+                put("v", 2)
                 put("name", cleanName)
                 put("email", cleanEmail)
                 put("deviceId", deviceId())
+                put("deviceKind", "phone")
+                put("deviceModel", WatchfirstAccessStorage.deviceModel())
             },
         )
-        val token = data.string("token")
-        if (!token.matches(Regex("[a-f0-9]{48}"))) throw WatchfirstAccessException("O serviço de acesso não respondeu. Tente novamente.")
-        WatchfirstAccessStorage.saveToken(token)
-        apply(call(HttpMethod.Get, "/api/session", token = token))
+        val request = WatchfirstRequest(data.string("id"), data.string("proof"), data.int("number"), cleanEmail)
+        if (request.id.isBlank() || request.proof.isBlank()) throw WatchfirstAccessException(NO_ANSWER)
+        saveRequest(request)
+        _state.value = WatchfirstAccessState(granted = false, gate = WatchfirstGate.Waiting(request))
     }
+
+    /** One look at the open request. Returns false when the service could not be reached. */
+    suspend fun pollRequest(): Boolean {
+        val waiting = (_state.value.gate as? WatchfirstGate.Waiting)?.request ?: return true
+        val data = try {
+            call(HttpMethod.Post, "/api/approval/poll", buildJsonObject { put("id", waiting.id); put("proof", waiting.proof) })
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: HttpFailure) {
+            if (failure.status == 429 || failure.status >= 500) return false
+            return endRequest(waiting, WatchfirstGate.Form(failure.message))
+        } catch (failure: Exception) {
+            return false
+        }
+        when (data.string("status")) {
+            "pending" -> {
+                val next = waiting.copy(number = data.int("number") ?: waiting.number, paid = data.flag("paid"))
+                if (next != waiting && isCurrent(waiting)) {
+                    saveRequest(next)
+                    _state.update { it.copy(gate = WatchfirstGate.Waiting(next)) }
+                }
+            }
+            "approved" -> {
+                val token = data.string("token")
+                if (!token.matches(TOKEN_FORMAT)) return false
+                WatchfirstAccessStorage.saveToken(token)
+                WatchfirstAccessStorage.saveValue(KEY_STOPPED, null)
+                WatchfirstAccessStorage.saveValue(KEY_PLAN, data.string("plan").ifBlank { null })
+                saveRequest(null)
+                // The token is already ours: a network failure now only delays the details.
+                _state.value = WatchfirstAccessState(granted = true, plan = data.string("plan"))
+                verifySilently()
+            }
+            "rejected" -> endRequest(waiting, WatchfirstGate.Denied)
+            else -> endRequest(waiting, WatchfirstGate.Form("Seu pedido passou de 24 horas sem resposta. Peça de novo."))
+        }
+        return true
+    }
+
+    private fun isCurrent(request: WatchfirstRequest) = (_state.value.gate as? WatchfirstGate.Waiting)?.request?.id == request.id
+
+    private fun endRequest(request: WatchfirstRequest, next: WatchfirstGate): Boolean {
+        if (isCurrent(request)) {
+            saveRequest(null)
+            _state.value = WatchfirstAccessState(granted = false, gate = next)
+        }
+        return true
+    }
+
+    /** Back to name and e-mail. A new request from this device replaces the previous one on the service. */
+    fun backToForm() {
+        saveRequest(null)
+        _state.value = WatchfirstAccessState(granted = false)
+    }
+
+    /** From "Seu acesso terminou": forgets this access on the device so another e-mail can ask. */
+    suspend fun useAnotherEmail() = signOut()
+
+    /** Asks the owner for more time. Works with the access running or already ended. */
+    suspend fun renew() {
+        val token = WatchfirstAccessStorage.loadToken() ?: throw WatchfirstAccessException("Entre novamente para pedir a renovação.")
+        call(
+            method = HttpMethod.Post,
+            path = "/api/approval/request",
+            body = buildJsonObject { put("v", 2); put("renew", true); put("token", token) },
+        )
+        fun WatchfirstAccessInfo?.asked() = this?.copy(renewal = renewal ?: "pending")
+        _state.update { current ->
+            current.copy(
+                access = current.access.asked(),
+                reminder = null,
+                gate = (current.gate as? WatchfirstGate.Stopped)?.let { it.copy(access = it.access.asked()) } ?: current.gate,
+            )
+        }
+        verifySilently()
+    }
+
+    fun closeReminder() {
+        val key = _state.value.reminder ?: return
+        WatchfirstAccessStorage.saveValue(KEY_REMINDER, key)
+        _state.update { it.copy(reminder = null) }
+    }
+
+    private fun loadRequest(): WatchfirstRequest? = runCatching {
+        val o = Json.parseToJsonElement(WatchfirstAccessStorage.loadValue(KEY_REQUEST) ?: return null).jsonObject
+        WatchfirstRequest(o.textOrNull("id") ?: return null, o.textOrNull("proof") ?: return null, o.int("number"), o.textOrNull("email").orEmpty(), o.flag("paid"))
+    }.getOrNull()
+
+    private fun saveRequest(request: WatchfirstRequest?) = WatchfirstAccessStorage.saveValue(
+        KEY_REQUEST,
+        request?.let {
+            buildJsonObject {
+                put("id", it.id)
+                put("proof", it.proof)
+                put("number", it.number)
+                put("email", it.email)
+                put("paid", it.paid)
+            }.toString()
+        },
+    )
 
     /** Ends the session on the service and on this device. */
     suspend fun signOut() {
@@ -171,7 +278,7 @@ object WatchfirstAccess {
         if (token != null) {
             runCatching { call(HttpMethod.Delete, "/api/session", token = token) }
         }
-        lockLocally(notice = null)
+        lockLocally(WatchfirstGate.Form())
     }
 
     /**
@@ -180,7 +287,10 @@ object WatchfirstAccess {
      * Addons the person added on their own are never touched.
      */
     suspend fun syncContent() = syncLock.withLock<Unit> {
-        val desired = if (_state.value.granted) _state.value.addons else emptyList()
+        val current = _state.value
+        // Until the service answers, the plan's addons are unknown: keep what is installed.
+        if (current.granted && current.member == null) return@withLock
+        val desired = if (current.granted) current.addons else emptyList()
         runCatching {
             AddonRepository.initialize()
             val wantedAddons = desired.filter { it.kind == "stremio" }.map { it.url }
@@ -211,14 +321,22 @@ object WatchfirstAccess {
             throw cancel
         } catch (failure: HttpFailure) {
             // Only the service saying the session is over locks the app; network trouble keeps access.
-            if (failure.status == 401 || failure.status == 403) lockLocally(notice = failure.message)
+            if (failure.status != 401 && failure.status != 403) return
+            // A slow answer about a session that was already replaced on this device says nothing about the new one.
+            if (WatchfirstAccessStorage.loadToken() != token) return
+            val reason = failure.data?.textOrNull("code")
+            if (failure.status == 403 && reason in WATCHFIRST_STOP_REASONS) {
+                stopLocally(WatchfirstGate.Stopped(reason!!, parseWatchfirstAccess(failure.data)))
+            } else {
+                lockLocally(WatchfirstGate.Form(failure.message))
+            }
         } catch (failure: Exception) {
             log.w(failure) { "Access check failed; keeping the current session" }
         }
     }
 
     private fun apply(data: JsonObject) {
-        val m = data["member"]?.jsonObject ?: throw WatchfirstAccessException("O serviço de acesso não respondeu. Tente novamente.")
+        val m = data["member"]?.jsonObject ?: throw WatchfirstAccessException(NO_ANSWER)
         val expiresAt = m["expiresAt"]?.jsonPrimitive?.longOrNull ?: 0L
         val member = WatchfirstMember(
             id = m.string("id"),
@@ -236,8 +354,12 @@ object WatchfirstAccess {
         val liveValue = liveUrls.joinToString("\n").ifEmpty { null }
         if (WatchfirstAccessStorage.loadValue(KEY_PLAN) != member.plan) WatchfirstAccessStorage.saveValue(KEY_PLAN, member.plan)
         if (WatchfirstAccessStorage.loadValue(KEY_LIVE_ADDONS) != liveValue) WatchfirstAccessStorage.saveValue(KEY_LIVE_ADDONS, liveValue)
+        if (WatchfirstAccessStorage.loadValue(KEY_STOPPED) != null) WatchfirstAccessStorage.saveValue(KEY_STOPPED, null)
+        val access = parseWatchfirstAccess(data)
         _state.value = WatchfirstAccessState(
             granted = true,
+            access = access,
+            reminder = watchfirstReminder(access, WatchfirstAccessStorage.loadValue(KEY_REMINDER)),
             member = member,
             addons = addons,
             plan = member.plan,
@@ -245,11 +367,20 @@ object WatchfirstAccess {
         )
     }
 
-    private fun lockLocally(notice: String?) {
+    /** The time ended or the owner stopped it: nothing plays, but the device keeps its place and comes back alone. */
+    private fun stopLocally(gate: WatchfirstGate.Stopped) {
+        if (WatchfirstAccessStorage.loadValue(KEY_STOPPED) != gate.reason) WatchfirstAccessStorage.saveValue(KEY_STOPPED, gate.reason)
+        val changed = _state.value.granted
+        _state.value = WatchfirstAccessState(granted = false, gate = gate)
+        if (changed) scope.launch { syncContent() }
+    }
+
+    private fun lockLocally(gate: WatchfirstGate) {
         WatchfirstAccessStorage.saveToken(null)
+        WatchfirstAccessStorage.saveValue(KEY_STOPPED, null)
         WatchfirstAccessStorage.saveValue(KEY_PLAN, null)
         WatchfirstAccessStorage.saveValue(KEY_LIVE_ADDONS, null)
-        _state.update { WatchfirstAccessState(granted = false, notice = notice) }
+        _state.value = WatchfirstAccessState(granted = false, gate = gate)
         scope.launch { syncContent() }
     }
 
@@ -257,7 +388,7 @@ object WatchfirstAccess {
     private fun deviceId(): String = WatchfirstAccessStorage.loadDeviceId()
         ?: ("android-" + Uuid.random().toString()).also(WatchfirstAccessStorage::saveDeviceId)
 
-    private class HttpFailure(val status: Int, message: String) : Exception(message)
+    private class HttpFailure(val status: Int, message: String, val data: JsonObject?) : Exception(message)
 
     private suspend fun call(
         method: HttpMethod,
@@ -283,9 +414,9 @@ object WatchfirstAccess {
         if (status !in 200..299) {
             val message = data?.string("error")?.ifBlank { null }
                 ?: "Não foi possível validar o acesso (erro $status). Tente novamente."
-            throw HttpFailure(status, message)
+            throw HttpFailure(status, message, data)
         }
-        return data ?: throw WatchfirstAccessException("O serviço de acesso não respondeu. Tente novamente.")
+        return data ?: throw WatchfirstAccessException(NO_ANSWER)
     }
 
     private fun JsonObject.string(key: String): String = this[key]?.jsonPrimitive?.content.orEmpty()

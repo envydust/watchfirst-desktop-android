@@ -2160,6 +2160,13 @@ internal fun MainAppContent(
                     .zIndex(15f),
             )
 
+            com.nuvio.app.features.access.WatchfirstReminder(
+                quiet = currentRoute is PlayerRoute || currentRoute is StreamRoute || visiblePlayerEntries > 0,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .zIndex(18f),
+            )
+
             NuvioToastHost(
                 modifier = Modifier
                     .align(Alignment.TopCenter)

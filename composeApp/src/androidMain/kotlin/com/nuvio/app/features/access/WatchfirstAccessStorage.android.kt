@@ -2,6 +2,8 @@ package com.nuvio.app.features.access
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
+import android.provider.Settings
 
 internal actual object WatchfirstAccessStorage {
     private const val PREFS_NAME = "watchfirst_access"
@@ -11,8 +13,10 @@ internal actual object WatchfirstAccessStorage {
     private const val KEY_EMAIL = "email"
 
     private var preferences: SharedPreferences? = null
+    private var appContext: Context? = null
 
     fun initialize(context: Context) {
+        appContext = context.applicationContext
         preferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
@@ -28,6 +32,14 @@ internal actual object WatchfirstAccessStorage {
 
     actual fun saveDeviceId(deviceId: String) {
         preferences?.edit()?.putString(KEY_DEVICE, deviceId)?.apply()
+    }
+
+    actual fun deviceModel(): String {
+        val chosen = appContext?.let { runCatching { Settings.Global.getString(it.contentResolver, "device_name") }.getOrNull() }
+        if (!chosen.isNullOrBlank()) return chosen.trim().take(80)
+        val maker = Build.MANUFACTURER.orEmpty().replaceFirstChar(Char::uppercase)
+        val model = Build.MODEL.orEmpty()
+        return (if (model.startsWith(maker, ignoreCase = true)) model else "$maker $model").trim().take(80).ifBlank { "Celular Android" }
     }
 
     actual fun loadName(): String? = preferences?.getString(KEY_NAME, null)

@@ -118,7 +118,7 @@ internal fun AppGate(
         accessLifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
                 WatchfirstAccess.refreshNow()
-                delay(WatchfirstAccess.CHECK_INTERVAL_MS)
+                delay(WatchfirstAccess.nextCheckMs(io.ktor.util.date.GMTDate().timestamp))
             }
         }
     }

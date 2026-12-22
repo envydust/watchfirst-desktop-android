@@ -6,6 +6,8 @@ internal expect object WatchfirstAccessStorage {
     fun saveToken(token: String?)
     fun loadDeviceId(): String?
     fun saveDeviceId(deviceId: String)
+    /** Model the owner and the person recognize, such as "Galaxy A54". */
+    fun deviceModel(): String
     fun loadName(): String?
     fun loadEmail(): String?
     fun saveIdentity(name: String, email: String)

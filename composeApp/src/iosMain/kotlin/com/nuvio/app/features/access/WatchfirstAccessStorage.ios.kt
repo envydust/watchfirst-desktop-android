@@ -1,6 +1,7 @@
 package com.nuvio.app.features.access
 
 import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIDevice
 
 internal actual object WatchfirstAccessStorage {
     private const val KEY_TOKEN = "watchfirst_access_session_token"
@@ -21,6 +22,8 @@ internal actual object WatchfirstAccessStorage {
     actual fun saveDeviceId(deviceId: String) {
         defaults.setObject(deviceId, forKey = KEY_DEVICE)
     }
+
+    actual fun deviceModel(): String = UIDevice.currentDevice.model
 
     actual fun loadName(): String? = defaults.stringForKey(KEY_NAME)
 
