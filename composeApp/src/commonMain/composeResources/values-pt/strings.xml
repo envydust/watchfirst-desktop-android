@@ -544,7 +544,7 @@
     <string name="settings_account_email">E-mail</string>
     <string name="settings_account_not_signed_in">Sessão não iniciada</string>
     <string name="settings_account_sign_out">Terminar sessão</string>
-    <string name="settings_account_sign_out_confirm_message">Irás regressar à página de início de sessão.</string>
+    <string name="settings_account_sign_out_confirm_message">Para voltar a usar neste aparelho, será preciso pedir acesso e esperar a aprovação.</string>
     <string name="settings_account_sign_out_confirm_title">Terminar sessão?</string>
     <string name="settings_account_status">Estado</string>
     <string name="settings_account_status_anonymous">Anónimo</string>

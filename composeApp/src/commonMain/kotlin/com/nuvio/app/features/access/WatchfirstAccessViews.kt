@@ -45,12 +45,14 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -111,7 +113,9 @@ fun WatchfirstGateContent(
     actions: WatchfirstGateActions,
     modifier: Modifier = Modifier,
     offline: Boolean = false,
-) {
+    /** PC: larger text and the fields side by side. */
+    wide: Boolean = false,
+) = CompositionLocalProvider(LocalWide provides wide) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -119,8 +123,9 @@ fun WatchfirstGateContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = if (wide) Arrangement.Center else Arrangement.Top,
     ) {
-        Column(modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
+        Column(modifier = Modifier.widthIn(max = if (wide) 620.dp else 440.dp).fillMaxWidth()) {
             Image(
                 painter = painterResource(Res.drawable.app_logo_wordmark),
                 contentDescription = "WATCHFIRST",
@@ -128,7 +133,7 @@ fun WatchfirstGateContent(
                 alignment = Alignment.CenterStart,
                 modifier = Modifier.height(40.dp),
             )
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(if (wide) 30.dp else 44.dp))
             AnimatedContent(
                 targetState = gate,
                 contentKey = { it::class },
@@ -140,6 +145,7 @@ fun WatchfirstGateContent(
                         is WatchfirstGate.Form -> RequestForm(current.notice, savedName, savedEmail, actions)
                         is WatchfirstGate.Waiting -> WaitingPanel(current.request, offline, actions)
                         WatchfirstGate.Denied -> DeniedPanel(actions)
+                        is WatchfirstGate.Checking -> CheckingPanel(current.offline)
                         is WatchfirstGate.Stopped -> StoppedPanel(current, savedEmail, actions)
                     }
                 }
@@ -148,11 +154,14 @@ fun WatchfirstGateContent(
     }
 }
 
+private val LocalWide = staticCompositionLocalOf { false }
+
 @Composable
 private fun Title(text: String, body: String) {
-    Text(text, color = TextMain, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+    val wide = LocalWide.current
+    Text(text, color = TextMain, fontSize = if (wide) 32.sp else 28.sp, lineHeight = if (wide) 38.sp else 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
     Spacer(Modifier.height(10.dp))
-    Text(body, color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
+    Text(body, color = Muted, fontSize = if (wide) 17.sp else 15.sp, lineHeight = if (wide) 25.sp else 22.sp)
 }
 
 @Composable
@@ -213,34 +222,47 @@ private fun RequestForm(notice: String?, savedName: String, savedEmail: String, 
         cursorColor = Green,
         errorCursorColor = Green,
     )
-    OutlinedTextField(
-        value = name,
-        onValueChange = { name = it.filterNot(Char::isISOControl).take(100); error = "" },
-        label = { Text("Seu nome") },
-        singleLine = true,
-        enabled = !busy,
-        isError = tried && !nameOk,
-        supportingText = if (tried && !nameOk) { { Text("Digite seu nome.") } } else null,
-        shape = Rounded,
-        colors = colors,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Spacer(Modifier.height(12.dp))
-    OutlinedTextField(
-        value = email,
-        onValueChange = { email = it.trim().take(254); error = "" },
-        label = { Text("Seu e-mail") },
-        singleLine = true,
-        enabled = !busy,
-        isError = tried && !emailOk,
-        supportingText = if (tried && !emailOk) { { Text("Digite um e-mail válido.") } } else null,
-        shape = Rounded,
-        colors = colors,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
-        keyboardActions = KeyboardActions(onSend = { send() }),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    val nameField: @Composable (Modifier) -> Unit = { fieldModifier ->
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.filterNot(Char::isISOControl).take(100); error = "" },
+            label = { Text("Seu nome") },
+            singleLine = true,
+            enabled = !busy,
+            isError = tried && !nameOk,
+            supportingText = if (tried && !nameOk) { { Text("Digite seu nome.") } } else null,
+            shape = Rounded,
+            colors = colors,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+            modifier = fieldModifier,
+        )
+    }
+    val emailField: @Composable (Modifier) -> Unit = { fieldModifier ->
+        OutlinedTextField(
+            value = email,
+            onValueChange = { email = it.trim().take(254); error = "" },
+            label = { Text("Seu e-mail") },
+            singleLine = true,
+            enabled = !busy,
+            isError = tried && !emailOk,
+            supportingText = if (tried && !emailOk) { { Text("Digite um e-mail válido.") } } else null,
+            shape = Rounded,
+            colors = colors,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { send() }),
+            modifier = fieldModifier,
+        )
+    }
+    if (LocalWide.current) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+            nameField(Modifier.weight(1f))
+            emailField(Modifier.weight(1f))
+        }
+    } else {
+        nameField(Modifier.fillMaxWidth())
+        Spacer(Modifier.height(12.dp))
+        emailField(Modifier.fillMaxWidth())
+    }
     Spacer(Modifier.height(20.dp))
     Primary(if (busy) "Enviando…" else "Pedir acesso", enabled = !busy, onClick = ::send)
     Spacer(Modifier.height(16.dp))
@@ -265,9 +287,9 @@ private fun WaitingPanel(request: WatchfirstRequest, offline: Boolean, actions: 
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
         request.number?.let {
-            Text("$it", color = Green, fontSize = 58.sp, lineHeight = 58.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
+            Text("$it", color = Green, fontSize = if (LocalWide.current) 80.sp else 58.sp, lineHeight = if (LocalWide.current) 80.sp else 58.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1.5).sp)
         }
-        Text("Este é o seu número. Informe quando a WATCHFIRST perguntar.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+        Text("Este é o seu número. Informe quando a WATCHFIRST perguntar.", color = Muted, fontSize = if (LocalWide.current) 17.sp else 14.sp, lineHeight = if (LocalWide.current) 24.sp else 20.sp, modifier = Modifier.weight(1f))
     }
     Spacer(Modifier.height(18.dp))
     Sweep()
@@ -281,6 +303,16 @@ private fun WaitingPanel(request: WatchfirstRequest, offline: Boolean, actions: 
     TextButton(onClick = actions.backToForm, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
         Text("Corrigir nome ou e-mail", color = GreenSoft, fontSize = 14.sp)
     }
+}
+
+@Composable
+private fun CheckingPanel(offline: Boolean) {
+    Title(
+        if (offline) "Sem internet" else "Abrindo seu acesso",
+        if (offline) "Assim que a conexão voltar, o WATCHFIRST abre sozinho." else "Só um instante.",
+    )
+    Spacer(Modifier.height(24.dp))
+    Sweep()
 }
 
 @Composable

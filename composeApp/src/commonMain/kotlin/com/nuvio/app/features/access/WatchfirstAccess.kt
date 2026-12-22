@@ -202,7 +202,8 @@ object WatchfirstAccess {
                 saveRequest(null)
                 // The token is already ours: a network failure now only delays the details.
                 _state.value = WatchfirstAccessState(granted = true, plan = data.string("plan"))
-                verifySilently()
+                // Not in this coroutine: the entry screen that runs it leaves now.
+                scope.launch { verifySilently() }
             }
             "rejected" -> endRequest(waiting, WatchfirstGate.Denied)
             else -> endRequest(waiting, WatchfirstGate.Form("Seu pedido passou de 24 horas sem resposta. Peça de novo."))

@@ -664,7 +664,7 @@
     <string name="settings_account_email">E-mail</string>
     <string name="settings_account_not_signed_in">Não conectado</string>
     <string name="settings_account_sign_out">Sair</string>
-    <string name="settings_account_sign_out_confirm_message">Você será retornado à tela de login.</string>
+    <string name="settings_account_sign_out_confirm_message">Para voltar a usar neste aparelho, será preciso pedir acesso e esperar a aprovação.</string>
     <string name="settings_account_sign_out_confirm_title">Sair?</string>
     <string name="settings_account_status">Status</string>
     <string name="settings_account_status_anonymous">Anônimo</string>

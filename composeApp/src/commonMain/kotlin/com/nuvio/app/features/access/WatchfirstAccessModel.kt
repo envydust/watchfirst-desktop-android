@@ -42,6 +42,8 @@ sealed interface WatchfirstGate {
     data class Form(val notice: String? = null) : WatchfirstGate
     data class Waiting(val request: WatchfirstRequest) : WatchfirstGate
     data object Denied : WatchfirstGate
+    /** PC only: the saved session is being confirmed. */
+    data class Checking(val offline: Boolean = false) : WatchfirstGate
     /** reason: "expired", "paused" or "blocked". The device stays connected and returns by itself. */
     data class Stopped(val reason: String, val access: WatchfirstAccessInfo? = null) : WatchfirstGate
 }
