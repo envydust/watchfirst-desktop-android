@@ -72,10 +72,12 @@ object PartyRepository {
     private val _sharedStream = MutableStateFlow<PartyStream?>(null)
     val sharedStream: StateFlow<PartyStream?> = _sharedStream.asStateFlow()
 
-    private val _enabled = MutableStateFlow(true)
+    // WATCHFIRST: watch parties need an upstream account and server the members do not have, so the feature
+    // stays off and its buttons never show.
+    private val _enabled = MutableStateFlow(false)
     val available: StateFlow<Boolean> = combine(ServerConfigurationRepository.active, _enabled) { server, enabled ->
         server.capabilities.watchParty && enabled
-    }.stateIn(scope, SharingStarted.Eagerly, ServerConfigurationRepository.active.value.capabilities.watchParty)
+    }.stateIn(scope, SharingStarted.Eagerly, false)
 
     private var channel: PartyChannel? = null
     private var sessionScope: CoroutineScope? = null
