@@ -86,6 +86,7 @@ import com.nuvio.app.core.i18n.localizedEpisodeTitle
 import com.nuvio.app.core.i18n.localizedSeasonEpisodeCode
 import com.nuvio.app.core.ui.ArtworkBackdrop
 import com.nuvio.app.core.ui.LocalOnBackdrop
+import com.nuvio.app.core.ui.LocalThemePalette
 import com.nuvio.app.core.ui.NuvioBackButton
 import com.nuvio.app.core.ui.LocalVerticalBarPadding
 import com.nuvio.app.core.ui.verticalBarWidth
@@ -1899,7 +1900,8 @@ private fun DetailHeaderOverlay(
                     top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
                 )
                 .zIndex(2f),
-            containerColor = Color.Transparent,
+            // Light themes have a dark arrow: give it a light disc so it shows over dark artwork.
+            containerColor = if (LocalThemePalette.current.light) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
         )
     }
